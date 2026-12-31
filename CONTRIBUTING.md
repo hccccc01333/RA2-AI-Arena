@@ -1,0 +1,47 @@
+# 参加联赛
+
+1. 参考 [Python 示例](bots/starter.py) 和 [SDK](sdk.py) 开发机器人。其他语言实现同一行式 JSON 协议即可。输出必须及时刷新。
+2. 将机器人做成 CPU Linux 容器，可参考 [Dockerfile](examples/Dockerfile)。在本仓库根目录运行 `docker build -f examples/Dockerfile -t arena-starter:ci .` 和 `python -B -m tests.container_smoke` 验证内置示例。自定义构建时使用自己的构建上下文，并确保模型已包含在镜像里。
+3. 将镜像发布到 GHCR。使用不可变的 sha256 摘要。私有镜像授权交给比赛机管理员单独处理。不要在 GitHub PR 内写入凭据。
+4. 复制 [开源清单](examples/open.json) 或 [闭源清单](examples/closed.json) 到 participants/选手id.json，替换全部示例字段。运行 `python -B -m arena validate` 后发起 PR。
+
+开源组提供 GitHub 固定提交、许可、构建过程、运行必需的权重和使用许可。维护者在合并前人工核验源码、权重及镜像对应关系。自动校验只验证字段格式。闭源组允许保留训练方法和模型源码，但比赛机管理员能够读取所提供的镜像层。请自行评估是否接受。
+
+## Arena/1 协议
+
+每局启动新进程。UTF-8，一行一个 JSON 对象。stdout 仅用于协议，诊断信息写 stderr。第一帧 tick 为 0，随后按 32 递增。比赛结束后由裁判关闭进程。输入结构示意如下，实际观察会有更多单位。
+
+```json
+{"protocol":1,"game":{"map":"XNewHghts.MAP","seed":100,"home":[26,50],"goal":[89,52]},"tick":0,"observation":{"tick":0,"map_width":100,"map_height":100,"house":{"name":"Player","credits":10000},"units":[{"id":10,"type_name":"SMCV","x":26,"y":50,"owner":"Player"}],"contacts":[],"factories":[]}}
+```
+
+units 为己方对象。contacts 仅含可见目标，owner 为 enemy 或 Neutral。对象有 id、type_name、category、health、x、y。house 含余额、支出、发电及耗电，factories 提供生产队列。双方知道固定出生点，无法直接查询对方隐藏单位。
+
+可先逐条发查询，每条等待裁判回应。build_options 返回 options，含 type_name、category、cost。cell 只返回格子是否有效的事件。placement 可返回 valid、in_build_area 和 foundation_visible。
+
+```json
+{"query":"build_options"}
+{"query":"cell","x":30,"y":50}
+{"query":"placement","type_name":"NAPOWR","x":30,"y":50}
+```
+
+最终只发一行 orders，空数组表示待机。每条命令的对象 ID 必须属于己方，攻击和占领目标必须可见。例如首帧展开基地车。
+
+```json
+{"orders":[{"action":"deploy","unit":10}]}
+```
+
+|action|字段|
+|---|---|
+|move、attack_move、attack_cell、guard|unit、x、y|
+|attack|unit、target|
+|stop、deploy|unit|
+|capture、service|unit、building|
+|build、cancel_build|type_name|
+|place、super_weapon|type_name、x、y|
+|place_mobile|category|
+|sell、repair|building|
+|unload|transport|
+|rally|producers 数组、x、y|
+
+每步最多 4096 次查询、256 条命令，每行响应最多 65536 字节。首步预算 90 秒，之后单步 8 秒，包含通信。违规或崩溃记录为错误。没有整局限时。提交前请检查进程能以 UID 65534 在只读根文件系统、无网络、1 CPU 和 1 GiB 内存下启动。

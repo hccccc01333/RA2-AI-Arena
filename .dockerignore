@@ -1,0 +1,7 @@
+**
+!sdk.py
+!bots/
+!bots/starter.py
+!bots/__init__.py
+!examples/
+!examples/Dockerfile

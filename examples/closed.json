@@ -1,0 +1,7 @@
+{
+  "id": "iron-wave",
+  "author": "example",
+  "version": "1.0.0",
+  "track": "closed",
+  "image": "ghcr.io/example/iron-wave@sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+}

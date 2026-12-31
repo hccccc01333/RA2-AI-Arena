@@ -1,0 +1,39 @@
+name: Registration and fixtures
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0 * * 1'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -B -m arena validate
+      - run: python -B pack_sdk.py dist/arena-sdk.zip
+      - run: node tests/dashboard.cjs
+      - if: github.event_name != 'pull_request'
+        run: |
+          docker build -t arena-starter:ci -f examples/Dockerfile .
+          python -B -m tests.container_smoke
+      - run: python -B -m unittest discover -s tests
+      - run: python -B -m arena fixtures > fixtures.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: fixtures
+          path: |
+            fixtures.json
+            dist/arena-sdk.zip
+          retention-days: 14

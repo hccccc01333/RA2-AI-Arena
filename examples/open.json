@@ -1,0 +1,9 @@
+{
+  "id": "red-star",
+  "author": "example",
+  "version": "1.0.0",
+  "track": "open",
+  "source": "https://github.com/example/red-star/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "license": "MIT",
+  "image": "ghcr.io/example/red-star@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}
