@@ -84,11 +84,54 @@ function matches(){
   $("reset").hidden=!filtered;
   $("count").textContent=(filtered?$("first").value+" vs "+$("second").value+"　":"")+(count?count+" 局":"所选条件下暂无对局");
 }
+function ladder(){
+  const pool=data.pool||[];
+  const month=data.poolMonth||"";
+  $("poolCount").textContent=pool.length?month.slice(0,4)+" / "+month.slice(4)+"　"+pool.length+" 名选手":"等待同步选手名单";
+  const choices=pool.map(p=>[p.id,p.id+" · "+(p.track==="open"?"开源":"闭源")+" · "+p.elo.toFixed(1)]);
+  options("challenger",choices,pool[0]?.id||"");
+  const proposal=()=>{
+    const a=$("challenger").value,b=$("opponent").value;
+    const link=$("challengeLink");
+    link.hidden=!a||!b||a===b;
+    if(link.hidden){
+      $("challengePreview").textContent="至少需要两名已审核选手。";
+      return;
+    }
+    const points=id=>pool.find(p=>p.id===id).elo;
+    $("challengePreview").textContent=a+" vs "+b+"　Elo 相差 "+Math.abs(points(a)-points(b)).toFixed(1);
+    const title="[challenge] "+a+" vs "+b;
+    const body="申请一组换边计分赛。请保留标题，比赛机将核对报名账号并自动排赛。";
+    link.href="https://github.com/hccccc01333/RA2-AI-Arena/issues/new?title="+encodeURIComponent(title)+"&body="+encodeURIComponent(body);
+  };
+  const opponents=()=>{
+    const rest=choices.filter(([k])=>k!==$("challenger").value);
+    options("opponent",rest,rest[0]?.[0]||"");
+    proposal();
+  };
+  $("challenger").onchange=opponents;
+  $("opponent").onchange=proposal;
+  opponents();
+  $("rounds").replaceChildren();
+  for(const r of data.rounds||[]){
+    const [a,b]=r.games[0].players;
+    const wins=k=>r.games.filter(g=>winner(g)===k).length;
+    const item=el("div","");
+    const type=el(r.issue?"a":"span",r.issue?"挑战 #"+r.issue:"自动匹配");
+    if(r.issue)type.href="https://github.com/hccccc01333/RA2-AI-Arena/issues/"+Number(r.issue);
+    const detail=r.season.slice(4,6)+"/"+r.season.slice(6,8)+"　"+mapName(r.games[0].map);
+    const result=wins(a)+wins(b)===2?wins(a)+" : "+wins(b):"未计分";
+    item.append(label(a+" vs "+b,detail),type,el("b",result));
+    $("rounds").append(item);
+  }
+  if(!data.rounds?.length)$("rounds").textContent="首组自动赛或指定赛结算后，赛果会在这里显示。";
+}
 function display(){
+  ladder();
   const maps=[...new Set(data.games.map(g=>g.map))];
   const months=Object.keys(data.months||{}).sort().reverse();
   const players=data.overall.map(p=>[p.id,p.id]);
-  const event=data.pr?"挑战赛 PR #"+data.pr:({weekly:"周锦标赛",ladder:"天梯赛"})[data.category]||"联赛";
+  const event=data.issue?"指定挑战 #"+data.issue:data.kind==="auto"?"自动配对":data.pr?"挑战赛 PR #"+data.pr:({weekly:"周锦标赛",ladder:"天梯赛"})[data.category]||"联赛";
   const s=data.season;
   $("date").textContent=event+"　"+s.slice(0,4)+"."+s.slice(4,6)+"."+s.slice(6,8)+" UTC";
   $("metrics").textContent=players.length+" 名选手　"+maps.length+" 张地图　"+data.games.length+" 局　种子 "+data.seed;

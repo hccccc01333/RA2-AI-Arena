@@ -56,6 +56,16 @@ if(d.overall.length>=2){
  elements.reset.onclick();
  assert.equal(elements.games.children.length,d.games.length);
 }
+if(d.pool?.length>=2){
+ const a=d.pool.at(-1).id, b=d.pool[0].id;
+ elements.challenger.value=a;elements.challenger.onchange();
+ assert.ok(!elements.opponent.children.some(opt=>opt.value===a));
+ elements.opponent.value=b;elements.opponent.onchange();
+ const url=new URL(elements.challengeLink.href);
+ assert.equal(url.origin,'https://github.com');
+ assert.equal(url.searchParams.get('title'),'[challenge] '+a+' vs '+b);
+ assert.equal(elements.rounds.children.length,d.rounds.length);
+}
 for(const g of d.games){
  if(g.file)assert.equal(crypto.createHash('sha256').update(fs.readFileSync('docs/'+g.file)).digest('hex'),g.sha256);
 }

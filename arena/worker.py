@@ -8,16 +8,19 @@ import secrets
 import sys
 import threading
 import time
+from functools import partial
 
-from . import isolation, pool, sync
+from . import isolation, ladder, pool, sync
 from .league import schedule, standings, write
 from .match import ENGINE, digest, match, verify
 from .roster import MAPS, ROOT, check, registry
-from .submissions import Inbox, api, approval, approved_open
+from .seasons import aggregate, completed, now
+from .submissions import Inbox, api, approval, approved_open, pages
 
 LOCAL = ROOT / "local"
 STATE = LOCAL / "worker"
 INTERVAL = 60
+ACTIVE = None
 
 
 def read(p):
@@ -50,8 +53,8 @@ def singleton():
         yield
 
 
-def status(kind, **kw):
-    event = {"at": pool.stamp(), "status": kind, **kw}
+def status(state, **kw):
+    event = {"at": pool.stamp(), "status": state, **kw}
     print(json.dumps(event), flush=True)
     (STATE / "status.json").write_text(json.dumps(event), encoding="utf8")
 
@@ -109,7 +112,6 @@ def plan(sub):
 
 
 def play_pair(sub, i):
-    approved_now(sub)
     isolation.space()
     job = plan(sub)
     check(
@@ -119,15 +121,24 @@ def play_pair(sub, i):
     entry = sub["entry"]
     info = {"pr": sub["pr"], "player": entry["id"], "pair": i + 1}
     status("preparing", **info)
-    isolation.pull(entry["image"])
-    out = pair_path(sub, i)
+    play_verified(
+        pair_path(sub, i), job, i, info, lambda: approved_now(sub), {"pr": sub["pr"]}
+    )
+
+
+def play_verified(out, job, i, info, authorize, meta):
     out.mkdir(exist_ok=True, parents=True)
     teams = job["teams"]
+    check(job["engine"] == digest(ENGINE), "engine changed")
+    authorize()
+    for team in teams.values():
+        if "image" in team:
+            isolation.pull(team["image"])
     results = []
     for seat, (game, ids) in enumerate(job["jobs"][2 * i : 2 * i + 2]):
         cache = out / f"result{seat}.json"
         if not cache.exists():
-            approved_now(sub)
+            authorize()
             isolation.space()
             folder = out / (str(seat) + "-" + pool.stamp())
             last = 0
@@ -161,7 +172,7 @@ def play_pair(sub, i):
             "replay modified",
         )
         results.append(result)
-    approved_now(sub)
+    authorize()
     data = dict(
         season=pool.stamp(),
         category="ladder",
@@ -169,7 +180,7 @@ def play_pair(sub, i):
         engine=job["engine"],
         roster=teams,
         games=results,
-        pr=sub["pr"],
+        **meta,
         **standings(teams, results),
     )
     once(out / "league.json", data)
@@ -177,7 +188,9 @@ def play_pair(sub, i):
 
 
 def send():
-    changed = sync.publish()
+    if ACTIVE is None:
+        return False
+    changed = sync.publish(ACTIVE)
     if changed:
         print(pool.stamp(), "standings published", flush=True)
     return changed
@@ -204,51 +217,154 @@ def publisher():
         time.sleep(INTERVAL)
 
 
+def backoff(out):
+    failures = sorted(out.glob("failure-*.json"))
+    return bool(
+        failures
+        and time.time() - failures[-1].stat().st_mtime
+        < min(21600, 60 * 2 ** min(9, len(failures)))
+    )
+
+
+def attempt(out, info, run):
+    try:
+        run()
+        return True
+    except Exception as e:  # noqa: BLE001 - Keep attempts and let other players proceed.
+        out.mkdir(parents=True, exist_ok=True)
+        info = dict(info, error=type(e).__name__)
+        write(
+            out / ("failure-" + pool.stamp() + ".json"),
+            dict(info, details=str(e)[:300]),
+        )
+        status("retry-later", **info)
+        return False
+
+
+def new_fixture(out, req, entries, subs):
+    ids = req["players"]
+    teams = {k: entries[k] for k in ids}
+    seed = secrets.randbits(31)
+    game_map = secrets.choice(list(MAPS))
+    out.mkdir(exist_ok=True, parents=True)
+    return once(
+        out / "fixture.json",
+        {
+            "request": req,
+            "teams": teams,
+            "registrations": {k: subs[k] for k in ids if k in subs},
+            "engine": digest(ENGINE),
+            "seed": seed,
+            "jobs": list(schedule(ids, [game_map], 1, seed)),
+        },
+    )
+
+
+def eligible(job, entries, subs, requests):
+    req = job["request"]
+    ids = req["players"]
+    return (
+        len(set(ids)) == len(ids) == 2
+        and all(k in entries for k in ids)
+        and job["teams"] == {k: entries[k] for k in ids}
+        and job["registrations"] == {k: subs[k] for k in ids if k in subs}
+        and (req["kind"] == "auto" or req in requests)
+    )
+
+
+def play_ranked(out, job, entries, subs, requests):
+    req = job["request"]
+
+    def authorize():
+        check(eligible(job, entries, subs, requests), "fixture changed")
+        for sub in job["registrations"].values():
+            approved_now(sub)
+        if req["kind"] == "challenge":
+            issue = api("issues/" + str(req["issue"]))
+            check(
+                ladder.challenge(issue, entries, subs, now()) == req,
+                "challenge withdrawn",
+            )
+
+    meta = {k: req[k] for k in ("kind", "issue") if k in req}
+    play_verified(out, job, 0, req, authorize, meta)
+
+
+def ranked(entries, subs, ready, rows, season):
+    at = now()
+    requests = [
+        r
+        for issue in pages("issues?state=open&sort=created&direction=desc")
+        if (r := ladder.challenge(issue, entries, subs, at))
+    ]
+    played = {r["issue"] for r in rows if r.get("issue")}
+    day = at.strftime("%Y%m%d")
+    blocked = set()
+    # A crash leaves the immutable fixture and any verified legs in place.
+    for path in sorted(LOCAL.glob("ranked-*/fixture.json")):
+        out = path.parent
+        if (out / "league.json").exists():
+            continue
+        job = read(path)
+        req = job["request"]
+        ids = set(req["players"])
+        if req.get("issue") in played or not eligible(job, entries, subs, requests):
+            continue
+        if not ids <= ready or ids & blocked:
+            continue
+        if req not in ladder.select(entries, season, rows, ids, requests, day):
+            continue
+        if not backoff(out) and attempt(
+            out, req, partial(play_ranked, out, job, entries, subs, requests)
+        ):
+            return True
+        blocked.update(ids)
+    for req in ladder.select(entries, season, rows, ready - blocked, requests, day):
+        if blocked.intersection(req["players"]):
+            continue
+        out = LOCAL / ("ranked-" + pool.stamp() + "-" + secrets.token_hex(4))
+        job = new_fixture(out, req, entries, subs)
+        if attempt(out, req, partial(play_ranked, out, job, entries, subs, requests)):
+            return True
+        blocked.update(req["players"])
+    status(
+        "waiting",
+        approved=len(subs),
+        pool=len(entries),
+        pending=len(entries) - len(ready),
+        retrying=len(blocked),
+        requests=sum(r["issue"] not in played for r in requests),
+    )
+    return False
+
+
 def cycle(inbox):
+    global ACTIVE
     if (STATE / "pause").exists():
         status("paused")
         return False
     jobs = inbox.fetch()
-    failed = False
-    for sub in jobs:
+    try:
+        isolation.space()
+    except ValueError:
+        status("disk-low")
+        return False
+    subs = ladder.current(jobs)
+    entries = ladder.roster(subs, pool.active())
+    ACTIVE = entries
+    ready = set(entries) - set(subs)
+    for k, sub in subs.items():
         i = pending(sub)
         if i is None:
+            ready.add(k)
             continue
-        try:
-            isolation.space()
-        except ValueError:
-            status("disk-low")
-            return False
         out = pair_path(sub, i)
-        failures = sorted(out.glob("failure-*.json"))
-        if failures and time.time() - failures[-1].stat().st_mtime < min(
-            21600, 60 * 2 ** min(9, len(failures))
-        ):
-            continue
-        try:
-            play_pair(sub, i)
+        info = {"player": k, "pair": i + 1, "pr": sub["pr"]}
+        if not backoff(out) and attempt(out, info, partial(play_pair, sub, i)):
             return True
-        except Exception as e:  # noqa: BLE001 - quarantine this attempt, continue the queue
-            out.mkdir(parents=True, exist_ok=True)
-            info = {
-                "player": sub["entry"]["id"],
-                "pair": i + 1,
-                "pr": sub["pr"],
-                "error": type(e).__name__,
-            }
-            write(
-                out / ("failure-" + pool.stamp() + ".json"),
-                dict(info, details=str(e)[:300]),
-            )
-            failed = True
-            status("retry-later", **info)
-    if not failed:
-        status(
-            "waiting",
-            approved=len(jobs),
-            pending=sum(pending(s) is not None for s in jobs),
-        )
-    return False
+    rows = completed()
+    season = aggregate(rows).get(now().strftime("%Y%m"), {})
+    return ranked(entries, subs, ready, rows, season)
 
 
 def main():
@@ -262,7 +378,9 @@ def main():
     a = ap.parse_args()
     with singleton():
         if a.sync:
-            return send()
+            return sync.publish(
+                ladder.roster(ladder.current(Inbox().fetch()), pool.active())
+            )
         if not a.once:
             if sys.stdout is None:
                 sys.stdout = sys.stderr = (STATE / "worker.log").open(

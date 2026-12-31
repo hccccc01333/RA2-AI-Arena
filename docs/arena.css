@@ -76,6 +76,33 @@ tbody tr:hover{background:#f6fafc}
 .strip .right{background:#2184b7}
 #summary{margin:16px auto 20px}
 #compare{text-align:center;display:block;background:#e9f1f6;color:var(--navy);border-radius:6px;padding:10px;font-weight:700}
+#ladder{margin-top:24px}
+#poolCount,.open-grid p,#ladder details p{font-size:14px;color:var(--muted);line-height:1.75}
+.open-grid{display:grid;grid-template-columns:1.13fr 1fr;border-top:1px solid var(--line)}
+.open-grid>div{min-width:0;padding:20px 24px}
+.picker{background:#f5f9fb}
+.open-grid p,#ladder details p{margin-top:8px}
+.picker .pair{align-items:end;margin-top:18px;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}
+.picker i{padding-bottom:6px}
+.picker select{display:block;margin-top:6px;font-size:14px;padding:10px 4px}
+.picker label{font-size:14px;font-weight:650;text-align:left}
+#challengePreview{margin:12px 0;overflow-wrap:anywhere}
+#ladder details{padding:16px 24px;margin:0;border-top:1px solid var(--line)}
+#rounds{margin-top:14px;max-height:265px;overflow-y:auto;font-size:14px}
+#rounds>div{display:grid;align-items:center;gap:10px;grid-template-columns:1fr auto 57px;padding:10px 0;border-top:1px solid var(--line)}
+#rounds strong{overflow-wrap:anywhere}
+#rounds small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+#rounds a{color:var(--blue)}
+#rounds b{text-align:right}
+@media(max-width:940px){.open-grid{grid-template-columns:100%}}
+@media(max-width:760px){
+ nav{justify-content:space-between;gap:6px!important}
+ .open-grid>div,#ladder details{padding:15px}
+ .picker .pair{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+ .picker i{display:none}
+ .intro .actions{gap:14px}
+}
+@media(max-width:410px){.intro .actions a:last-child{display:none}}
 .guide{margin-block:26px;padding:23px 28px 26px;background:#dce8ef;border-radius:12px}
 .guidehead{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .guide ol{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin:24px 0;padding:0;list-style:none;counter-reset:steps}

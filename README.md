@@ -2,6 +2,12 @@
 
 [公开榜单](https://hccccc01333.github.io/RA2-AI-Arena/) · [下载 SDK](https://github.com/hccccc01333/RA2-AI-Arena/releases/latest) · [训练教程](TRAINING.md) · [赛事与进化](LEAGUE.md)
 
+## 开放天梯
+
+[选择对手并发起挑战](https://hccccc01333.github.io/RA2-AI-Arena/#ladder) · [报名与挑战规则](CONTRIBUTING.md)
+
+开源和闭源选手审核后自动入池。入场赛完成后，比赛机根据赛季 Elo 和交手次数安排每日换边赛。也可以用报名账号提交指定挑战 Issue，比赛机自动验明身份、安排比赛并同步排行榜。
+
 ## 自动挑战
 
 开发者提交单个 [参赛清单](CONTRIBUTING.md)，仓库所有者对最终提交执行 Approve 后，比赛机会轮询并校验清单、自动拉取固定摘要镜像，在独立容器中挑战 evolution。四图各交换座位一次，共 8 局。每组完成重放校验后更新 Elo 和 [公开排行榜](https://hccccc01333.github.io/RA2-AI-Arena/)。无需手动合并即可触发，机器人不代为合并。详情见 [自动比赛与同步](WORKER.md)。

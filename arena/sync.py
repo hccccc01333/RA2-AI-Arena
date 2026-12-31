@@ -3,9 +3,10 @@
 import base64
 import json
 
+from .ladder import public_pool
 from .league import standings
 from .roster import check
-from .seasons import aggregate, completed
+from .seasons import aggregate, completed, now
 from .submissions import api
 
 FILE = "contents/docs/data.js"
@@ -15,7 +16,7 @@ def fields(row, keys):
     return {k: row[k] for k in keys.split() if k in row}
 
 
-def snapshot(rows):
+def snapshot(rows, entries=None):
     official = [r for r in rows if r.get("category") in ("weekly", "ladder")]
     check(official, "no scored season")
     latest = official[-1]
@@ -28,7 +29,8 @@ def snapshot(rows):
         games = [g for r in series for g in r["games"]]
         latest = dict(latest, games=games, **standings(latest["roster"], games))
     months = {}
-    for m, season in aggregate(official).items():
+    seasons = aggregate(official)
+    for m, season in seasons.items():
         months[m] = {
             "events": len(season["events"]),
             "games": len(season["games"]),
@@ -44,7 +46,20 @@ def snapshot(rows):
         )
         for p in latest["overall"]
     ]
-    data = fields(latest, "season category seed week pr")
+    data = fields(latest, "season category seed week pr kind issue")
+    if entries is not None:
+        month = now().strftime("%Y%m")
+        data["pool"] = public_pool(entries, seasons.get(month, {}))
+        data["poolMonth"] = month
+        data["rounds"] = [
+            dict(
+                fields(r, "season kind issue"),
+                games=[fields(g, "map players reason") for g in r["games"]],
+            )
+            for r in reversed(
+                [r for r in official if r.get("kind") in ("auto", "challenge")][-50:]
+            )
+        ]
     data.update(
         months=months,
         overall=board,
@@ -97,6 +112,6 @@ def reconcile(data, *, check_pages=False):
     return True
 
 
-def publish():
-    data = snapshot(completed())
+def publish(entries=None):
+    data = snapshot(completed(), entries)
     return reconcile(data, check_pages=True)

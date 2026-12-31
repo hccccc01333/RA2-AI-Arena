@@ -31,6 +31,15 @@ def rank_pair(ids, ranked, played):
     return list(min(combinations(sorted(set(ids)), 2), key=priority))
 
 
+def version_id(name, entry):
+    ident = name + "@" + entry["version"]
+    if "model" in entry:
+        ident += "-" + entry["model"][:12]
+    if "image" in entry:
+        ident += "-" + entry["image"][-12:]
+    return ident
+
+
 def aggregate(rows):
     seasons = {}
     for data in rows:
@@ -43,11 +52,7 @@ def aggregate(rows):
         # A new model version starts with a fresh rating.
         ids = {}
         for name, entry in data["roster"].items():
-            ident = name + "@" + entry["version"]
-            if "model" in entry:
-                ident += "-" + entry["model"][:12]
-            if "image" in entry:
-                ident += "-" + entry["image"][-12:]
+            ident = version_id(name, entry)
             ids[name] = ident
             part["roster"][ident] = dict(entry, id=ident, bot=name)
         for g in data["games"]:

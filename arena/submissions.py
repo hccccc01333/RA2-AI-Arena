@@ -103,7 +103,12 @@ def approval(item):
         )
         entry = validate(json.loads(base64.b64decode(blob["content"])))
         check(path == "participants/" + entry["id"] + ".json", "manifest id")
-        return {"pr": int(link["number"]), "blob": item["sha"], "entry": entry}
+        return {
+            "pr": int(link["number"]),
+            "blob": item["sha"],
+            "entry": entry,
+            "user_id": (pr.get("user") or {}).get("id"),
+        }
     return None
 
 
@@ -131,7 +136,12 @@ def approved_open(number):
     )
     entry = validate(json.loads(base64.b64decode(blob["content"])))
     check(item["path"] == "participants/" + entry["id"] + ".json", "manifest id")
-    return {"pr": int(number), "blob": item["sha"], "entry": entry}
+    return {
+        "pr": int(number),
+        "blob": item["sha"],
+        "entry": entry,
+        "user_id": (pr.get("user") or {}).get("id"),
+    }
 
 
 class Inbox:
@@ -152,7 +162,7 @@ class Inbox:
             if time.monotonic() - stamp > 600 or k not in self.cache:
                 try:
                     result = approval(item)
-                except (ValueError, KeyError, TypeError, IndexError):
+                except (ValueError, KeyError, TypeError, IndexError, AttributeError):
                     result = None
                 self.cache[k] = (time.monotonic(), result)
             if result:
@@ -163,7 +173,7 @@ class Inbox:
                 continue
             try:
                 record = approved_open(link["number"])
-            except (ValueError, KeyError, TypeError, IndexError):
+            except (ValueError, KeyError, TypeError, IndexError, AttributeError):
                 continue
             if record and record not in selected:
                 selected.append(record)

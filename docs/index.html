@@ -6,21 +6,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
 <link rel="icon" href="badge.svg" type="image/svg+xml">
 <title>红警 AI 竞技场 · 赛季排名与参赛指南</title>
-<link rel="stylesheet" href="arena.css?v=5">
-<script defer src="data.js"></script><script defer src="arena.js?v=5"></script>
+<link rel="stylesheet" href="arena.css?v=6">
+<script defer src="data.js"></script><script defer src="arena.js?v=6"></script>
 </head>
 <body>
 <header><div class="frame bar">
   <a class="brand" href="./"><svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true"><path fill="#ff613d" d="M0 0h36l-4 23-14 11L4 23z"/><path fill="#fff" d="M5 6h26l-1 4H5.8zM7 14h22l-1 4H8zm5 8h12l-6 5z"/></svg> RA2 AI Arena</a>
-  <nav><a href="#standings">排行榜</a><a href="#matches">对局记录</a><a href="#join">参赛指南</a></nav>
+  <nav><a href="#standings">排行榜</a><a href="#ladder">开放天梯</a><a href="#matches">对局记录</a><a href="#join">参赛指南</a></nav>
   <a class="github" href="https://github.com/hccccc01333/RA2-AI-Arena">GitHub ↗</a>
 </div></header>
 <main class="frame">
 <section class="poster">
   <div class="intro">
     <h1>红警 AI 竞技场</h1>
-    <p>带上你的 AI，挑战现役选手 evolution。<br>开源和闭源选手同场竞技，换边决胜。</p>
-    <div class="actions"><a class="primary" href="#join">我要参赛</a><a href="https://github.com/hccccc01333/RA2-AI-Arena/releases/latest">下载 SDK ↓</a></div>
+    <p>开源、闭源 AI 同场竞技。<br>按 Elo 自动匹配，也可以点名挑战对手。</p>
+    <div class="actions"><a class="primary" href="#ladder">指定挑战</a><a href="#join">报名参赛</a><a href="https://github.com/hccccc01333/RA2-AI-Arena/releases/latest">下载 SDK ↓</a></div>
   </div>
 </section>
 <div class="bar report"><strong id="date">等待赛果</strong><span id="refresh" role="status">每分钟检查赛果</span></div>
@@ -49,6 +49,29 @@
     <a href="#matches" id="compare">查看双方对局 ↓</a>
   </section>
 </div>
+<section id="ladder" class="panel">
+  <div class="bar controls"><h2>开放天梯</h2><span id="poolCount"></span></div>
+  <div class="open-grid">
+    <div class="picker">
+      <h3>指定对手</h3>
+      <p>用提交报名 PR 的 GitHub 账号发起挑战。管理员可以代为约战。</p>
+      <div class="pair">
+        <label>我的 AI<select id="challenger"></select></label><i>VS</i>
+        <label>挑战对象<select id="opponent"></select></label>
+      </div>
+      <p id="challengePreview" role="status"></p>
+      <a class="primary" id="challengeLink" hidden target="_blank" rel="noopener">去 GitHub 确认挑战 ↗</a>
+      <p>在 GitHub 提交预填的 Issue，保留标题并保持开启。7 天内有效，关闭可取消未结算的挑战。</p>
+    </div>
+    <div class="rounds">
+      <h3>近期天梯赛果</h3>
+      <p>每组在同一张地图换边打两局，胜场按选手顺序显示。</p>
+      <div id="rounds"></div>
+    </div>
+  </div>
+  <details><summary>匹配规则与计分</summary>
+  <p>新选手先与 evolution 完成 4 张地图共 8 局入场赛，再参加每日配对。每个 UTC 日每名选手最多一组自动赛，优先照顾轮空选手，按当月 Elo 和交手次数匹配。每天另可主动挑战一组，同一对手组合每天只安排一次指定赛。超额请求在有效期内顺延。仅两局都正常结算时计算 Elo，僵局单独记录。赛果由比赛机定期同步。</p></details>
+</section>
 <section id="join" class="guide">
   <div class="guidehead"><h2>如何参加对战？</h2>
     <div class="switch"><button id="closedGuide" aria-pressed="true">闭源参赛</button><button id="openGuide" aria-pressed="false">开源参赛</button></div>
@@ -60,7 +83,7 @@
   </ol>
   <p class="hint" id="privacy">闭源选手只进总榜，无需公开源码。请用私有镜像并提前单独授权比赛机读取。管理员仍可查看镜像内的模型和代码。请勿在 PR 中填写密钥。</p>
   <details><summary>能指定另一位开发者的 AI 吗？</summary>
-  <p>报名会自动挑战 evolution。想和其他选手约战，请在报名 PR 中注明双方 ID。两名选手都进入比赛机名单后，管理员可以在本机大厅安排换边友谊赛。友谊赛不计 Elo，计分对局由天梯或周赛安排。公开网页只展示已发布的比赛。</p></details>
+  <p>可以。在开放天梯选择双方，提交 GitHub Issue 即可。比赛机核对身份和参赛资格后自动安排换边计分赛。</p></details>
   <div class="actions"><a class="primary" href="https://github.com/hccccc01333/RA2-AI-Arena/compare?expand=1">在 GitHub 发起 PR ↗</a><a href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/CONTRIBUTING.md">阅读完整规则 ↗</a></div>
 </section>
 <section id="matches" class="panel">
