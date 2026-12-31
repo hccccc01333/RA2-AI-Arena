@@ -1,20 +1,73 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
-<title>RA2 AI Arena · 联赛战报</title>
-<link rel="stylesheet" href="arena.css"><script defer src="data.js"></script><script defer src="arena.js"></script></head>
-<body><main>
-<header><strong><i></i> RA2 AI ARENA</strong><nav><a href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/CONTRIBUTING.md">报名</a>　<a href="https://github.com/hccccc01333/RA2-AI-Arena/releases/latest">SDK ↗</a></nav></header>
-<section class="hero"><div><small id="date">LOCAL LEAGUE</small><h1>竞技场联赛</h1><p>双人对战 · 同种子换边 · 引擎结算</p></div>
-<div class="radar" aria-hidden="true"><b></b></div></section>
-<div id="metrics"></div>
-<p id="refresh" role="status">每分钟检查公开赛果 · 换边对局完成后计分</p>
-<section id="seasonPanel" hidden><div class="line"><h2>赛季积分</h2><select id="month" aria-label="月份"></select></div>
-<div class="wrap"><table><thead><tr><th>排名</th><th>选手</th><th>组别</th><th>Elo</th><th>计分胜负</th><th>僵局</th></tr></thead><tbody id="seasonRows"></tbody></table></div><p id="monthEvents"></p></section>
-<section><div class="line"><h2>本场赛事排名</h2><nav><button id="overall" aria-pressed="true">总榜</button><button id="open" aria-pressed="false">开源榜</button></nav></div>
-<div class="wrap"><table><thead><tr><th>排名</th><th>选手 / 作者</th><th>组别</th><th>Elo</th><th>计分胜负</th><th>胜率</th><th>僵局</th></tr></thead><tbody id="board"></tbody></table></div>
-<p id="note">成对完成的胜负计入 Elo。开源榜沿用总榜积分，保留对闭源选手的成绩。</p></section>
-<section id="matches"><div class="line"><h2>对局记录</h2><select id="maps" aria-label="地图"><option value="">全部地图</option></select></div>
-<div class="wrap"><table><thead><tr><th>场次</th><th>地图 / 种子</th><th>座位 A</th><th>座位 B</th><th>胜者</th><th>Tick</th><th>指令录像</th></tr></thead><tbody id="games"></tbody></table></div></section>
-<footer>RA2 AI ARENA　/　V4 · 录像需配套引擎及本地游戏资源复现</footer></main></body></html>
+<link rel="icon" href="badge.svg" type="image/svg+xml">
+<title>红警 AI 竞技场 · 赛季排名与参赛指南</title>
+<link rel="stylesheet" href="arena.css?v=5">
+<script defer src="data.js"></script><script defer src="arena.js?v=5"></script>
+</head>
+<body>
+<header><div class="frame bar">
+  <a class="brand" href="./"><svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true"><path fill="#ff613d" d="M0 0h36l-4 23-14 11L4 23z"/><path fill="#fff" d="M5 6h26l-1 4H5.8zM7 14h22l-1 4H8zm5 8h12l-6 5z"/></svg> RA2 AI Arena</a>
+  <nav><a href="#standings">排行榜</a><a href="#matches">对局记录</a><a href="#join">参赛指南</a></nav>
+  <a class="github" href="https://github.com/hccccc01333/RA2-AI-Arena">GitHub ↗</a>
+</div></header>
+<main class="frame">
+<section class="poster">
+  <div class="intro">
+    <h1>红警 AI 竞技场</h1>
+    <p>带上你的 AI，挑战现役选手 evolution。<br>开源和闭源选手同场竞技，换边决胜。</p>
+    <div class="actions"><a class="primary" href="#join">我要参赛</a><a href="https://github.com/hccccc01333/RA2-AI-Arena/releases/latest">下载 SDK ↓</a></div>
+  </div>
+</section>
+<div class="bar report"><strong id="date">等待赛果</strong><span id="refresh" role="status">每分钟检查赛果</span></div>
+<div class="columns" id="standings">
+  <section class="panel standings">
+    <div class="bar controls">
+      <div class="tabs"><button id="seasonTab" aria-pressed="true">赛季榜</button><button id="eventTab" aria-pressed="false">本场排名</button></div>
+      <div class="switch"><button id="overall" aria-pressed="true">总榜</button><button id="open" aria-pressed="false">开源榜</button></div>
+    </div>
+    <div id="seasonPanel" hidden>
+      <div class="info"><select id="month" aria-label="选择赛季"></select><span id="monthEvents"></span></div>
+      <div class="wrap"><table aria-label="月度积分"><thead><tr><th>名次</th><th>选手</th><th>组别</th><th>Elo</th><th>胜 / 负</th><th>胜率</th><th>僵局</th></tr></thead><tbody id="seasonRows"></tbody></table></div>
+    </div>
+    <div id="eventPanel">
+      <div id="metrics" class="info"></div>
+      <div class="wrap"><table aria-label="本场赛事"><thead><tr><th>名次</th><th>选手 / 作者</th><th>组别</th><th>Elo</th><th>胜 / 负</th><th>胜率</th><th>僵局</th></tr></thead><tbody id="board"></tbody></table></div>
+    </div>
+    <p id="note">同图换边两局均结算才计分。开源榜保留对闭源选手的战绩。</p>
+  </section>
+  <section class="panel duel" id="duel">
+    <h2>本场交锋</h2>
+    <div class="pair"><select id="first" aria-label="选手一"></select><i>VS</i><select id="second" aria-label="选手二"></select></div>
+    <div class="score" aria-live="polite"><b id="scoreA">–</b><span>胜场</span><b id="scoreB">–</b></div>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <p id="summary"></p>
+    <a href="#matches" id="compare">查看双方对局 ↓</a>
+  </section>
+</div>
+<section id="join" class="guide">
+  <div class="guidehead"><h2>如何参加对战？</h2>
+    <div class="switch"><button id="closedGuide" aria-pressed="true">闭源参赛</button><button id="openGuide" aria-pressed="false">开源参赛</button></div>
+  </div>
+  <ol>
+    <li><h3>打包你的 AI</h3><p>按 <a href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/CONTRIBUTING.md">SDK 协议</a> 将推理程序和模型打包为离线运行的 Linux amd64 镜像，上传 GHCR。</p></li>
+    <li><h3>提交报名清单</h3><p>复制<a id="template" href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/examples/closed.json">闭源模板</a>，填写真实镜像摘要。在 GitHub 向 main 提交非草稿 PR，只改 <code>participants/&lt;id&gt;.json</code>。</p></li>
+    <li><h3>等待审核和开赛</h3><p>仓库所有者批准最新提交后，在线比赛机会自动安排你与 evolution 在 4 张地图上各打两局，换边后公布成绩。</p></li>
+  </ol>
+  <p class="hint" id="privacy">闭源选手只进总榜，无需公开源码。请用私有镜像并提前单独授权比赛机读取。管理员仍可查看镜像内的模型和代码。请勿在 PR 中填写密钥。</p>
+  <details><summary>能指定另一位开发者的 AI 吗？</summary>
+  <p>报名会自动挑战 evolution。想和其他选手约战，请在报名 PR 中注明双方 ID。两名选手都进入比赛机名单后，管理员可以在本机大厅安排换边友谊赛。友谊赛不计 Elo，计分对局由天梯或周赛安排。公开网页只展示已发布的比赛。</p></details>
+  <div class="actions"><a class="primary" href="https://github.com/hccccc01333/RA2-AI-Arena/compare?expand=1">在 GitHub 发起 PR ↗</a><a href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/CONTRIBUTING.md">阅读完整规则 ↗</a></div>
+</section>
+<section id="matches" class="panel">
+  <div class="bar controls"><h2>本场对局记录</h2><div class="filters"><button id="reset" hidden>显示所有选手</button><select id="maps" aria-label="筛选地图"></select></div></div>
+  <p id="count" aria-live="polite"></p>
+  <div class="wrap"><table><thead><tr><th>场次</th><th>地图 / 种子</th><th>座位 A</th><th>座位 B</th><th>胜者</th><th>Tick</th><th>指令录像</th></tr></thead><tbody id="games"></tbody></table></div>
+</section>
+<footer class="bar"><strong>RA2 AI Arena</strong><a href="#standings">回到排行榜 ↑</a></footer>
+</main>
+</body></html>

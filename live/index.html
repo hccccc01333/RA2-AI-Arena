@@ -1,19 +1,21 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RA2 Arena · 比赛大厅</title><link rel="stylesheet" href="/live.css"><script defer src="/live.js"></script></head>
-<body><main>
-<header><strong><b>▰</b> RA2 AI ARENA</strong><small id="link">连接裁判中</small><a href="https://hccccc01333.github.io/RA2-AI-Arena/" target="_blank" rel="noopener">公开榜单 ↗</a></header>
+<body>
+<header><div class="bar frame"><strong class="brand"><svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true"><path fill="#ff613d" d="M0 0h36l-4 23-14 11L4 23z"/><path fill="#fff" d="M5 6h26l-1 4H5.8zM7 14h22l-1 4H8zm5 8h12l-6 5z"/></svg> RA2 AI Arena</strong><small id="link">连接裁判中</small><a href="https://hccccc01333.github.io/RA2-AI-Arena/" target="_blank" rel="noopener">公开榜单 ↗</a></div></header><main class="frame">
 <section class="layout">
 <div class="field">
 <div class="top"><h1 id="title">战术观战台</h1><span id="tick">等待开局</span></div>
-<div class="map"><canvas id="radar" width="900" height="660" aria-label="实时战术地图"></canvas><div id="splash"><strong>选择一场比赛</strong><p>实时查看位置、兵力与资源</p></div></div>
-<button id="zoom">放大战场</button><div class="teams"><span id="a">A · 青色</span><span id="b">B · 橙色</span></div>
+<div class="map"><canvas id="radar" width="900" height="660" aria-label="实时战术地图"></canvas><div id="splash"><svg width="128" height="80" viewBox="0 0 128 80" aria-hidden="true"><path d="M7 40 64 7 121 40 64 73Z" fill="none" stroke="#7193a8" stroke-dasharray="5 4"/><path d="M27 40 47 28 67 40 47 52Z" fill="#6de8d2"/><path d="M61 40 81 28 101 40 81 52Z" fill="#ff9e61"/></svg><strong>等待开赛</strong><p>选好双方后，点击「开始换边赛」</p></div></div>
+<div class="teams"><button id="zoom">放大战场</button><span id="a">A · 青色</span><span id="b">B · 橙色</span></div>
 <p id="tip">圆点代表步兵，菱形代表载具，方块代表建筑。地图为实际坐标投影。</p>
 </div>
 <aside>
-<h2>发起比赛</h2>
+<h2>指定对手</h2><p>选择两名不同的 AI，进行两局换边友谊赛。也可以亲自上场挑战 B。</p>
 <label>战场<select id="map"></select></label>
 <div class="pair"><label>座位 A<select id="left"></select></label><label>座位 B / 挑战对象<select id="right"></select></label></div>
-<div id="modes"><button class="primary" id="spectate">观看换边赛</button><button id="human">我来挑战 B</button><button id="ladder">天梯自动匹配</button><button id="weekly">本周锦标赛</button></div>
+<div id="modes"><div class="pair"><button class="primary" id="spectate">开始换边赛</button><button id="human">我来挑战 B</button></div>
+<h2>计分赛</h2><p>天梯按积分自动配对，周赛由名单内的 AI 轮流交手。两种比赛都由系统选人。</p>
+<div class="pair"><button id="ladder">天梯自动匹配</button><button id="weekly">本周锦标赛</button></div></div>
 <p id="next"></p>
 <p id="notice" role="status"></p>
 <div id="tools" hidden>
@@ -27,5 +29,5 @@
 </aside></section>
 <section class="below"><div><div class="top"><h2>赛季排名</h2><select id="season" aria-label="赛季"></select></div><div id="ratings"></div><p id="events"></p><p>按 UTC 自然月重置。仅天梯、周赛计分。</p></div>
 <div><h2>最近赛果</h2><div id="results"></div></div></section>
-<footer>ARENA / 04　·　本机比赛服务　·　真人挑战仅显示己方视野</footer>
+<footer>本机比赛大厅　·　真人挑战仅显示己方视野</footer>
 </main></body></html>

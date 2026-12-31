@@ -13,7 +13,9 @@ class Element {
 const elements={};
 global.document={createElement:()=>new Element(),getElementById:id=>elements[id]??=new Element()};
 global.window={};
-global.Option=Element;
+global.Option=class extends Element {
+  constructor(title,value){super();this.title=title;this.value=value}
+};
 require('../docs/data.js');
 require('../docs/arena.js');
 const d=window.ARENA;
@@ -27,6 +29,32 @@ assert.equal(elements.board.children.length,d.overall.length);
 for(const m of new Set(d.games.map(g=>g.map))){
  elements.maps.value=m;elements.maps.onchange();
  assert.equal(elements.games.children.length,d.games.filter(g=>g.map===m).length);
+}
+elements.maps.value='';
+if(d.months){
+ const m=d.months[elements.month.value];
+ assert.equal(elements.seasonRows.children.length,m.rows.length);
+ elements.open.onclick();
+ assert.equal(elements.seasonRows.children.length,m.rows.filter(p=>p.track==='open').length);
+ elements.eventTab.onclick();
+ assert.equal(elements.seasonPanel.hidden,true);
+ elements.seasonTab.onclick();
+ assert.equal(elements.seasonPanel.hidden,false);
+}
+if(d.overall.length>=2){
+ const a=d.overall[1].id, b=d.overall[0].id;
+ elements.first.value=a;elements.first.onchange();
+ assert.ok(!elements.second.children.some(opt=>opt.value===a));
+ elements.second.value=b;elements.second.onchange();
+ const pair=d.games.filter(g=>g.players.includes(a)&&g.players.includes(b));
+ elements.compare.onclick();
+ assert.equal(elements.games.children.length,pair.length);
+ for(const [id,score] of [[a,'scoreA'],[b,'scoreB']]){
+   const wins=pair.filter(g=>g.reason==='victory'?g.players[0]===id:g.reason==='defeat'&&g.players[1]===id);
+   assert.equal(elements[score].textContent,wins.length);
+ }
+ elements.reset.onclick();
+ assert.equal(elements.games.children.length,d.games.length);
 }
 for(const g of d.games){
  if(g.file)assert.equal(crypto.createHash('sha256').update(fs.readFileSync('docs/'+g.file)).digest('hex'),g.sha256);

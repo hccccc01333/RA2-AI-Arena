@@ -19,11 +19,11 @@ $("zoom").onclick=()=>{zoom=zoom===1?1.55:1;$("zoom").textContent=zoom===1?"放�
 const flags={early_tank_loss:"前期坦克耗尽",no_factory_observed:"未观察到重工",construction_yard_lost:"建造厂失守",production_idle:"资金充足但车辆停产",review_engagement:"需复盘交火"};
 function draw(state){
  const sides=state.sides||[],own=sides[0], human=!!data?.owner;
- objects=[];ctx.fillStyle="#081518";ctx.fillRect(0,0,900,660);
- ctx.strokeStyle="#152f34";ctx.lineWidth=1;
+ objects=[];ctx.fillStyle="#0a2132";ctx.fillRect(0,0,900,660);
+ ctx.strokeStyle="#193c53";ctx.lineWidth=1;
  for(let i=-900;i<1000;i+=44){for(const k of [-1,1]){ctx.beginPath();ctx.moveTo(i+450,0);ctx.lineTo(i+450+k*990,660);ctx.stroke()}}
  $("splash").hidden=!!own;
- if(!own)return;
+ if(!own){$("a").textContent="A · 青色";$("b").textContent="B · 橙色";return}
  const list=[...own.units,...(sides[1]?.units||own.contacts||[])];
  const center=data.event.game?.map||data.event.map||$("map").value;
  const span=({"XNewHghts.MAP":126,"XHailMary.MAP":180,"XMP29U2.MAP":143,"BldFeud.MAP":130})[center]||180;
@@ -54,7 +54,7 @@ function render(){
  if(!$("left").options.length){options("map",d.maps.map(m=>[m,mapName(m)]));for(const k of ["left","right"])options(k,d.players.map(p=>[p,p]));$("right").selectedIndex=1}
  $("next").textContent="下次周赛 "+new Date(d.next).toLocaleString()+" · 需保持服务运行";
  document.querySelectorAll("#modes button,aside>label select,aside>.pair select").forEach(b=>b.disabled=d.busy);
- $("title").textContent=ev.kind?[mapName(ev.game?.map||ev.map),ev.players.join(" / "),ev.total?ev.index+" / "+ev.total:""].join("　"):"战术观战台";
+ $("title").textContent=ev.kind&&(d.busy||s.sides?.length)?[mapName(ev.game?.map||ev.map),ev.players.join(" / "),ev.total?ev.index+" / "+ev.total:""].join("　"):"战术观战台";
  $("tick").textContent=s.tick!=null?"TICK "+s.tick:(d.busy?"等待开局":"就绪");
  $("tools").hidden=!d.owner||!s.sides;
  if(d.owner&&s.sides){
@@ -67,7 +67,7 @@ function render(){
  options("season",seasons.map(k=>[k,k.slice(0,4)+" / "+k.slice(4)]));
  const season=d.seasons[$("season").value],sig=JSON.stringify(season)||"empty";
  $("events").textContent=season?.events?.filter(e=>e.category==="weekly").map(e=>e.week+" 周赛 · "+e.games+" 局 · "+(e.winner||"未决出冠军")).join(" / ")||"";
- if(sig!==lastSeason){lastSeason=sig;$("ratings").replaceChildren();if(season)season.overall.forEach((r,i)=>row("ratings",i+1,r.bot+" · "+r.track,r.wins+" 胜 "+r.losses+" 负",r.elo));else row("ratings","暂无计分比赛")}
+ if(sig!==lastSeason){lastSeason=sig;$("ratings").replaceChildren();if(season)season.overall.forEach((r,i)=>row("ratings",i+1,r.bot+" · "+(r.track==="open"?"开源":"闭源"),r.wins+" 胜 "+r.losses+" 负",r.elo));else row("ratings","暂无计分比赛")}
  const recent=JSON.stringify(d.recent);
  if(lastResult!==recent){lastResult=recent;$("results").replaceChildren();for(const g of d.recent?.games||[]){const winner=g.reason==="victory"?g.players[0]:g.reason==="defeat"?g.players[1]:null;row("results",mapName(g.map),g.players.join(" / "),winner?winner+" 胜":"未计分");if(g.analysis?.flags?.length)$("results").append(document.createTextNode("复盘线索 · "+g.analysis.flags.map(k=>flags[k]||k).join("、")))}}
  if(!d.busy&&lastBattle==="live")say(d.status==="error"?"比赛异常，请检查裁判日志":d.status==="cancelled"?"已退出挑战":"比赛结束，结果见下方");
@@ -75,6 +75,7 @@ function render(){
 }
 async function poll(){try{data=await api("state");render()}catch(e){$("link").textContent="连接中断";say(e.message)}finally{setTimeout(poll,data?.busy?270:1600)}}
 for(const kind of ["spectate","human","weekly","ladder"])$(kind).onclick=async()=>{
+ if(kind==="spectate"&&$("left").value===$("right").value){say("请选择两个不同的 AI 再开赛。");return}
  const players=kind==="human"?[$("right").value]:kind==="spectate"?[$("left").value,$("right").value]:[];
  try{const res=await api("begin",{kind,players,map:$("map").value});key=res.key||"";sessionStorage.setItem("seat",key);selected=[];say(kind==="human"?"先展开基地车，再点单步或连续推进。":"已安排 "+res.players.join(" / "))}
  catch(e){say(e.message)}

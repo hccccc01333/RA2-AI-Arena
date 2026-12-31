@@ -1,86 +1,139 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let data=window.ARENA;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
+const mapName=m=>m==="XNewHghts.MAP"?"新高度":m.replace(".MAP","");
+const winner=g=>g.reason==="victory"?g.players[0]:g.reason==="defeat"?g.players[1]:null;
+const pressed=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
+let data=window.ARENA, mode="overall", byMonth=true, filtered=false;
+
 function row(parent,values){
   const tr=document.createElement("tr");
   for(const v of values){const td=document.createElement("td");td.append(v);tr.append(td)}
   $(parent).append(tr);
 }
-function label(text,detail){const d=el("strong",text);d.append(el("small",detail));return d}
-function board(mode){
-  $("board").replaceChildren();
-  for(const k of ["overall","open"]) $(k).setAttribute("aria-pressed",String(k===mode));
-  data[mode].forEach((p,i)=>{
+function label(text,detail){
+  const d=el("strong",text);d.append(el("small",detail));return d;
+}
+function options(id,entries,fallback){
+  const field=$(id), previous=field.value;
+  field.replaceChildren();
+  for(const [key,title] of entries)field.add(new Option(title,key));
+  field.value=entries.some(([key])=>key===previous)?previous:fallback;
+}
+function standings(target,players){
+  $(target).replaceChildren();
+  players.forEach((p,i)=>{
     const n=p.wins+p.losses;
-    const name=label(p.id,p.author+" · v"+p.version);
+    const name=label(p.id||p.bot,(p.author?p.author+" · ":"")+"v"+p.version);
     if(p.source && /^https:\/\/github\.com\//.test(p.source)){
-      const a=el("a"," 源码 ↗");a.href=p.source;name.append(a);
+      const a=el("a","源码 ↗");a.href=p.source;name.append(a);
     }
-    row("board",[String(i+1).padStart(2,"0"),name,p.track==="open"?"开源":"闭源",p.elo.toFixed(1),p.wins+" / "+p.losses,n?(100*p.wins/n).toFixed(1)+"%":"—",p.stalls]);
+    const track=el("span",p.track==="open"?"开源":"闭源");
+    track.className=p.track==="open"?"public":"private";
+    row(target,[String(i+1).padStart(2,"0"),name,track,p.elo.toFixed(1),p.wins+" / "+p.losses,n?(100*p.wins/n).toFixed(1)+"%":"—",p.stalls]);
   });
 }
-const mapName=m=>m==="XNewHghts.MAP"?"新高度":m.replace(".MAP","");
+function board(){
+  const month=data.months?.[$("month").value], show=byMonth&&!!month;
+  $("seasonTab").hidden=!month;
+  $("seasonPanel").hidden=!show;
+  $("eventPanel").hidden=show;
+  pressed("seasonTab",show);pressed("eventTab",!show);
+  for(const k of ["overall","open"])pressed(k,k===mode);
+  standings("board",data[mode]);
+  const rows=month?.rows.filter(r=>mode==="overall"||r.track==="open")||[];
+  standings("seasonRows",rows);
+  if(month)$("monthEvents").textContent=month.events+" 场赛事　"+month.games+" 局　按 UTC 自然月计分";
+  $("note").textContent=(show?rows:data[mode]).length?
+    "同图换边两局均结算才计分。开源榜保留对闭源选手的战绩。":"当前榜单尚无选手，试试切换榜单或月份。";
+}
+function isPair(g){
+  return g.players.includes($("first").value)&&g.players.includes($("second").value);
+}
+function duel(){
+  const a=$("first").value,b=$("second").value;
+  const games=data.games.filter(isPair);
+  const wins=id=>games.filter(g=>winner(g)===id).length;
+  const x=wins(a), y=wins(b);
+  $("scoreA").textContent=x;$("scoreB").textContent=y;
+  $("strip").replaceChildren();
+  for(let i=0;i<games.length;i++){
+    const bar=el("span","");bar.className=i<x?"left":i<x+y?"right":"other";
+    $("strip").append(bar);
+  }
+  $("summary").textContent=games.length?
+    new Set(games.map(g=>g.map)).size+" 张地图　"+games.length+" 局　"+(games.length-x-y)+" 局未分胜负":"本场没有两人的交锋记录";
+  $("compare").hidden=!games.length;
+  if(filtered)matches();
+}
 function matches(){
   $("games").replaceChildren();
+  let count=0;
   data.games.forEach((g,i)=>{
+    if(filtered&&!isPair(g))return;
     if($("maps").value && $("maps").value!==g.map)return;
-    const win=g.reason==="victory"?g.players[0]:g.reason==="defeat"?g.players[1]:null;
-    const result=el("span",win || (g.reason==="stalemate"?"僵局":"未计分"));
+    const win=winner(g), result=el("span",win||(g.reason==="stalemate"?"僵局":"未计分"));
     if(win)result.className="win";
     let file="未公开";
     if(g.file && /^matches\/[0-9TZ]+\/[0-9]+\/match\.jsonl\.gz$/.test(g.file)){
       file=el("a","下载 ↓");file.href=g.file;file.download="arena-"+i+".jsonl.gz";file.title=g.sha256;
     }
     row("games",[i+1,label(mapName(g.map),g.seed),...g.players,result,g.tick,file]);
+    count++;
   });
-}
-function monthly(){
- const m=data.months[$("month").value];
- $("seasonRows").replaceChildren();
- m.rows.filter(r=>$("open").getAttribute("aria-pressed")!=="true"||r.track==="open").forEach((p,i)=>row("seasonRows",[i+1,label(p.bot,"v"+p.version),p.track==="open"?"开源":"闭源",p.elo.toFixed(1),p.wins+" / "+p.losses,p.stalls]));
- $("monthEvents").textContent="本月 "+m.events+" 场赛事 · "+m.games+" 局 · 按 UTC 自然月计分";
+  $("reset").hidden=!filtered;
+  $("count").textContent=(filtered?$("first").value+" vs "+$("second").value+"　":"")+(count?count+" 局":"所选条件下暂无对局");
 }
 function display(){
- const mode=$("open").getAttribute("aria-pressed")==="true"?"open":"overall";
- const map=$("maps").value;
- $("metrics").replaceChildren();
- $("maps").replaceChildren();
- $("maps").add(new Option("全部地图",""));
- $("month").replaceChildren();
- $("date").textContent=(data.pr?"PR #"+data.pr+" / ":data.category==="weekly"?"WEEKLY / ":"ARENA / ")+data.season.slice(0,8)+" UTC · "+data.seed;
- for(const [k,n] of [["参赛选手",data.overall.length],["开源选手",data.open.length],["对局",data.games.length],["僵局",data.games.filter(g=>g.reason==="stalemate").length]]){
- const box=el("span",k);box.append(el("strong",n));$("metrics").append(box)}
- for(const m of new Set(data.games.map(g=>g.map)))$("maps").add(new Option(mapName(m),m));
- $("maps").onchange=matches;
- for(const k of ["overall","open"])$(k).onclick=()=>board(k);
- if(map && data.games.some(g=>g.map===map))$("maps").value=map;
- else $("maps").value="";
- board(mode);matches();
- if(data.months && Object.keys(data.months).length){
-  $("seasonPanel").hidden=false;
-  for(const m of Object.keys(data.months).sort().reverse())$("month").add(new Option(m.slice(0,4)+" / "+m.slice(4),m));
-  $("month").value=Object.keys(data.months).sort().reverse()[0];
-  $("month").onchange=monthly;
-  for(const k of ["overall","open"])$(k).onclick=()=>{board(k);monthly()};
-  monthly();
- }
+  const maps=[...new Set(data.games.map(g=>g.map))];
+  const months=Object.keys(data.months||{}).sort().reverse();
+  const players=data.overall.map(p=>[p.id,p.id]);
+  const event=data.pr?"挑战赛 PR #"+data.pr:({weekly:"周锦标赛",ladder:"天梯赛"})[data.category]||"联赛";
+  const s=data.season;
+  $("date").textContent=event+"　"+s.slice(0,4)+"."+s.slice(4,6)+"."+s.slice(6,8)+" UTC";
+  $("metrics").textContent=players.length+" 名选手　"+maps.length+" 张地图　"+data.games.length+" 局　种子 "+data.seed;
+  options("maps",[["","全部地图"],...maps.map(m=>[m,mapName(m)])],"");
+  options("month",months.map(m=>[m,m.slice(0,4)+" / "+m.slice(4)]),months[0]||"");
+  options("first",players,players[0]?.[0]||"");
+  const updateSecond=()=>{
+    const rest=players.filter(([id])=>id!==$("first").value);
+    options("second",rest,rest[0]?.[0]||"");
+    duel();
+  };
+  $("duel").hidden=players.length<2;
+  if(players.length<2)filtered=false;
+  $("first").onchange=updateSecond;$("second").onchange=duel;
+  $("compare").onclick=()=>{filtered=true;$("maps").value="";matches()};
+  $("reset").onclick=()=>{filtered=false;matches()};
+  $("maps").onchange=matches;$("month").onchange=board;
+  for(const k of ["overall","open"])$(k).onclick=()=>{mode=k;board()};
+  $("seasonTab").onclick=()=>{byMonth=true;board()};
+  $("eventTab").onclick=()=>{byMonth=false;board()};
+  board();updateSecond();matches();
 }
+const privacy=$("privacy").textContent, closed=$("template").href||"";
+for(const id of ["closedGuide","openGuide"])$(id).onclick=()=>{
+  const open=id==="openGuide";
+  pressed("openGuide",open);pressed("closedGuide",!open);
+  $("template").href=open?closed.replace("closed.json","open.json"):closed;
+  $("template").textContent=open?"开源模板":"闭源模板";
+  $("privacy").textContent=open?"开源选手同时进入总榜和开源榜。请提供固定提交的源码链接、构建步骤、所需权重和使用许可，供维护者复核。":privacy;
+};
 if(data)display();
 else $("note").textContent="本赛季尚未发布成绩。";
 async function refresh(){
- try{
-   const res=await fetch("data.js?v="+Math.floor(Date.now()/60000),{cache:"no-store"});
-   if(!res.ok)throw Error();
-   const raw=(await res.text()).trim();
-   if(!raw.startsWith("window.ARENA=")||!raw.endsWith(";"))throw Error();
-   const next=JSON.parse(raw.slice(13,-1));
-   if(!data || next.season>=data.season){
-     if(JSON.stringify(next)!==JSON.stringify(data)){data=next;display()}
-   }
-   $("refresh").textContent="已检查 "+new Date().toLocaleTimeString()+" · 每分钟检查一次 · 换边对局完成后计分";
- }catch{$("refresh").textContent="暂未获取最新赛果，保留上次排名，稍后自动重试"}
+  try{
+    const res=await fetch("data.js?v="+Math.floor(Date.now()/60000),{cache:"no-store"});
+    if(!res.ok)throw Error();
+    const raw=(await res.text()).trim();
+    if(!raw.startsWith("window.ARENA=")||!raw.endsWith(";"))throw Error();
+    const next=JSON.parse(raw.slice(13,-1));
+    if((!data||next.season>=data.season)&&JSON.stringify(next)!==JSON.stringify(data)){
+      data=next;display();
+    }
+    $("refresh").textContent="最近检查 "+new Date().toLocaleTimeString()+"　每分钟更新";
+  }catch{$("refresh").textContent="暂未获取最新赛果，稍后自动重试"}
 }
-if(typeof location!=="undefined" && /^https?:$/.test(location.protocol)){
- refresh();setInterval(refresh,60000);
+if(typeof location!=="undefined"&&/^https?:$/.test(location.protocol)){
+  refresh();setInterval(refresh,60000);
 }
