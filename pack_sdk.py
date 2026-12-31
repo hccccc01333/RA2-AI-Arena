@@ -14,6 +14,7 @@ FILES = [
     "bots/__init__.py",
     "training/fit.py",
     "training/play.py",
+    "training/demo.py",
     "training/__init__.py",
     "examples/open.json",
     "examples/closed.json",

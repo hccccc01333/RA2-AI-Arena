@@ -24,6 +24,14 @@ class Bot:
 serve(Bot())
 ```
 
+## 没有游戏也能试跑
+
+在 SDK 解压目录执行下列命令。输出须为新目录。示例生成三段合成指令，出击时间依次为 32、64 和 320 tick，拟合并启动真实的 Python 机器人子进程。脚本自动检查前两帧等待、第三帧下令。示例数据仅用于演示接口，不含原游戏资源，也不代表真实性能。
+
+```powershell
+python -B -m training.demo local/tutorial-01
+```
+
 ## 学习首次出击时间
 
 下载自己有权使用的 Arena 指令录像，存到 demonstrations 的不同子目录，文件名为 match.jsonl.gz。也可在具备引擎和数据的完整仓库运行以下示例。赛季目录由第一条命令打印。
