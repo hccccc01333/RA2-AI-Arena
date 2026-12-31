@@ -22,19 +22,23 @@ def check(ok, msg):
 
 def validate(d):
     public = d.get("track") == "open"
-    keys = {"id", "author", "track", "version", "image"} | (
+    remote = d.get("track") == "remote"
+    keys = {"id", "author", "track", "version", "token_hash" if remote else "image"} | (
         {"source", "license"} if public else set()
     )
     check(
         set(d) == keys and all(isinstance(v, str) for v in d.values()),
         "manifest fields",
     )
-    check(d["track"] in ("open", "closed"), "track")
+    check(d["track"] in ("open", "closed", "remote"), "track")
     check(
         re.fullmatch("[a-z][a-z0-9-]{1,39}", d["id"]) and d["id"] not in BUILTIN, "id"
     )
     check(re.fullmatch("[a-zA-Z0-9-]{1,39}", d["author"]), "author")
     check(re.fullmatch(r"[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}", d["version"]), "version")
+    if remote:
+        check(re.fullmatch("[0-9a-f]{64}", d["token_hash"]), "remote token hash")
+        return d
     check(re.fullmatch(IMAGE, d["image"]), "image digest")
     if public:
         check(
@@ -60,7 +64,7 @@ def validate(d):
     return d
 
 
-def registry():
+def registry(*, include_remote=False):
     r = {
         k: {"id": k, "author": "Arena", "version": "1.0.0", "track": v}
         for k, v in BUILTIN.items()
@@ -69,7 +73,8 @@ def registry():
         check(not p.is_symlink() and p.stat().st_size < 8192, "invalid manifest")
         d = validate(json.loads(p.read_text(encoding="utf8")))
         check(d["id"] == p.stem and p.stem not in r, "filename/id mismatch")
-        r[p.stem] = d
+        if d["track"] != "remote" or include_remote:
+            r[p.stem] = d
     return r
 
 

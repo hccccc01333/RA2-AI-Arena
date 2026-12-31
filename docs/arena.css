@@ -76,7 +76,12 @@ tbody tr:hover{background:#f6fafc}
 .strip .right{background:#2184b7}
 #summary{margin:16px auto 20px}
 #compare{text-align:center;display:block;background:#e9f1f6;color:var(--navy);border-radius:6px;padding:10px;font-weight:700}
-#ladder{margin-top:24px}
+#ladder,#remote{margin-top:24px}
+#remote .remoteIntro,#remote details{margin:0 24px 16px;line-height:1.8;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+#remote a{color:var(--blue);font-weight:700}
+#remote details{margin-top:14px}
+#remote #remoteStats{min-height:0}
+@media(max-width:390px){header nav{font-size:12px}}
 #poolCount,.open-grid p,#ladder details p{font-size:14px;color:var(--muted);line-height:1.75}
 .open-grid{display:grid;grid-template-columns:1.13fr 1fr;border-top:1px solid var(--line)}
 .open-grid>div{min-width:0;padding:20px 24px}

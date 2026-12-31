@@ -28,7 +28,7 @@ function standings(target,players){
     if(p.source && /^https:\/\/github\.com\//.test(p.source)){
       const a=el("a","源码 ↗");a.href=p.source;name.append(a);
     }
-    const track=el("span",p.track==="open"?"开源":"闭源");
+    const track=el("span",p.track==="remote"?"远程":p.track==="open"?"开源":"闭源");
     track.className=p.track==="open"?"public":"private";
     row(target,[String(i+1).padStart(2,"0"),name,track,p.elo.toFixed(1),p.wins+" / "+p.losses,n?(100*p.wins/n).toFixed(1)+"%":"—",p.stalls]);
   });
@@ -126,8 +126,22 @@ function ladder(){
   }
   if(!data.rounds?.length)$("rounds").textContent="首组自动赛或指定赛结算后，赛果会在这里显示。";
 }
+function remoteBoard(){
+  const net=data.remote||{months:{},players:[]};
+  const months=Object.keys(net.months).sort().reverse();
+  options("netMonth",months.map(k=>[k,k.slice(0,4)+" / "+k.slice(4)]),months[0]||"");
+  $("netMonth").hidden=!months.length;
+  $("netRoster").textContent="已审核远程选手　"+(net.players.map(p=>p.id).join("、")||"暂无");
+  const render=()=>{
+    const m=net.months[$("netMonth").value];
+    $("remoteStats").textContent=net.players.length+" 名远程选手　"+(m?m.games+" 局":"暂无已结算的远程比赛");
+    $("netTable").hidden=!m;
+    standings("netRows",m?.rows||[]);
+  };
+  $("netMonth").onchange=render;render();
+}
 function display(){
-  ladder();
+  ladder();remoteBoard();
   const maps=[...new Set(data.games.map(g=>g.map))];
   const months=Object.keys(data.months||{}).sort().reverse();
   const players=data.overall.map(p=>[p.id,p.id]);

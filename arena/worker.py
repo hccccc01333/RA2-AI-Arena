@@ -21,6 +21,8 @@ LOCAL = ROOT / "local"
 STATE = LOCAL / "worker"
 INTERVAL = 60
 ACTIVE = None
+LINK = None
+REMOTE = {}
 
 
 def read(p):
@@ -129,6 +131,9 @@ def play_pair(sub, i):
 def play_verified(out, job, i, info, authorize, meta):
     out.mkdir(exist_ok=True, parents=True)
     teams = job["teams"]
+    is_remote = any(t["track"] == "remote" for t in teams.values())
+    if is_remote:
+        check(LINK is not None, "remote service offline")
     check(job["engine"] == digest(ENGINE), "engine changed")
     authorize()
     for team in teams.values():
@@ -143,8 +148,10 @@ def play_verified(out, job, i, info, authorize, meta):
             folder = out / (str(seat) + "-" + pool.stamp())
             last = 0
 
-            def observe(views, seat=seat, game=game):
+            def observe(views, seat=seat, game=game, ids=ids):
                 nonlocal last
+                if is_remote:
+                    LINK.watch(views, ids, game)
                 if time.monotonic() - last >= 5:
                     isolation.space()
                     status(
@@ -156,7 +163,14 @@ def play_verified(out, job, i, info, authorize, meta):
                     )
                     last = time.monotonic()
 
-            row = match(folder, game, [teams[k] for k in ids], True, watch=observe)
+            opts = {"remote": LINK} if is_remote else {}
+            try:
+                row = match(
+                    folder, game, [teams[k] for k in ids], True, watch=observe, **opts
+                )
+            finally:
+                if is_remote:
+                    LINK.finish(ids)
             status("verifying", **info, leg=seat + 1)
             replay = folder / "match.jsonl.gz"
             verified = verify(replay)
@@ -175,7 +189,7 @@ def play_verified(out, job, i, info, authorize, meta):
     authorize()
     data = dict(
         season=pool.stamp(),
-        category="ladder",
+        category="remote" if is_remote else "ladder",
         seed=job["seed"],
         engine=job["engine"],
         roster=teams,
@@ -190,7 +204,7 @@ def play_verified(out, job, i, info, authorize, meta):
 def send():
     if ACTIVE is None:
         return False
-    changed = sync.publish(ACTIVE)
+    changed = sync.publish(ACTIVE, REMOTE)
     if changed:
         print(pool.stamp(), "standings published", flush=True)
     return changed
@@ -290,7 +304,17 @@ def play_ranked(out, job, entries, subs, requests):
     play_verified(out, job, 0, req, authorize, meta)
 
 
-def ranked(entries, subs, ready, rows, season):
+def suitable(players, online):
+    if online is None:
+        return True
+    a, b = players
+    return (a in online or b in online) and all(
+        online.get(k, {}).get("against") in (None, opp) for k, opp in ((a, b), (b, a))
+    )
+
+
+def ranked(entries, subs, ready, rows, season, online=None):
+    prefix = "network-" if online is not None else "ranked-"
     at = now()
     requests = [
         r
@@ -301,7 +325,7 @@ def ranked(entries, subs, ready, rows, season):
     day = at.strftime("%Y%m%d")
     blocked = set()
     # A crash leaves the immutable fixture and any verified legs in place.
-    for path in sorted(LOCAL.glob("ranked-*/fixture.json")):
+    for path in sorted(LOCAL.glob(prefix + "*/fixture.json")):
         out = path.parent
         if (out / "league.json").exists():
             continue
@@ -310,7 +334,7 @@ def ranked(entries, subs, ready, rows, season):
         ids = set(req["players"])
         if req.get("issue") in played or not eligible(job, entries, subs, requests):
             continue
-        if not ids <= ready or ids & blocked:
+        if not ids <= ready or ids & blocked or not suitable(req["players"], online):
             continue
         if req not in ladder.select(entries, season, rows, ids, requests, day):
             continue
@@ -320,15 +344,20 @@ def ranked(entries, subs, ready, rows, season):
             return True
         blocked.update(ids)
     for req in ladder.select(entries, season, rows, ready - blocked, requests, day):
-        if blocked.intersection(req["players"]):
+        if blocked.intersection(req["players"]) or not suitable(req["players"], online):
             continue
-        out = LOCAL / ("ranked-" + pool.stamp() + "-" + secrets.token_hex(4))
+        out = LOCAL / (prefix + pool.stamp() + "-" + secrets.token_hex(4))
         job = new_fixture(out, req, entries, subs)
         if attempt(out, req, partial(play_ranked, out, job, entries, subs, requests)):
             return True
         blocked.update(req["players"])
+    if online is not None:
+        return False
     status(
         "waiting",
+        remote_enabled=bool(LINK and LINK.ready),
+        remote_online=len(LINK.players()) if LINK else 0,
+        remote_registered=len(REMOTE),
         approved=len(subs),
         pool=len(entries),
         pending=len(entries) - len(ready),
@@ -339,7 +368,7 @@ def ranked(entries, subs, ready, rows, season):
 
 
 def cycle(inbox):
-    global ACTIVE
+    global ACTIVE, REMOTE
     if (STATE / "pause").exists():
         status("paused")
         return False
@@ -349,7 +378,12 @@ def cycle(inbox):
     except ValueError:
         status("disk-low")
         return False
-    subs = ladder.current(jobs)
+    all_subs = ladder.current(jobs)
+    network = {k: v for k, v in all_subs.items() if v["entry"]["track"] == "remote"}
+    REMOTE = {k: v["entry"] for k, v in network.items()}
+    if LINK:
+        LINK.roster(network)
+    subs = {k: v for k, v in all_subs.items() if k not in network}
     entries = ladder.roster(subs, pool.active())
     ACTIVE = entries
     ready = set(entries) - set(subs)
@@ -363,11 +397,30 @@ def cycle(inbox):
         if not backoff(out) and attempt(out, info, partial(play_pair, sub, i)):
             return True
     rows = completed()
-    season = aggregate(rows).get(now().strftime("%Y%m"), {})
-    return ranked(entries, subs, ready, rows, season)
+    month = now().strftime("%Y%m")
+    if LINK and network:
+        online = {k: v for k, v in LINK.players().items() if k in network}
+        if online:
+            remote_entries = ladder.roster(network, entries["evolution"]["model"])
+            remote_rows = [r for r in rows if r.get("category") == "remote"]
+            remote_season = aggregate(remote_rows, ("remote",)).get(month, {})
+            eligible_ids = (set(remote_entries) - set(network)) | set(online)
+            if ranked(
+                remote_entries,
+                network,
+                eligible_ids,
+                remote_rows,
+                remote_season,
+                online,
+            ):
+                return True
+    normal = [r for r in rows if r.get("category") != "remote"]
+    season = aggregate(normal).get(month, {})
+    return ranked(entries, subs, ready, normal, season)
 
 
 def main():
+    global LINK
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--once", action="store_true", help="Check once and run at most one pair"
@@ -378,8 +431,13 @@ def main():
     a = ap.parse_args()
     with singleton():
         if a.sync:
+            approved = ladder.current(Inbox().fetch())
+            normal = {
+                k: v for k, v in approved.items() if v["entry"]["track"] != "remote"
+            }
             return sync.publish(
-                ladder.roster(ladder.current(Inbox().fetch()), pool.active())
+                ladder.roster(normal, pool.active()),
+                {k: v["entry"] for k, v in approved.items() if k not in normal},
             )
         if not a.once:
             if sys.stdout is None:
@@ -391,6 +449,12 @@ def main():
         if a.once:
             cycle(inbox)
             return send()
+        config = STATE / "network.json"
+        if config.is_file():
+            from .network import Link
+
+            LINK = Link(read(config))
+            LINK.start()
         threading.Thread(target=publisher, daemon=True).start()
         while True:
             try:

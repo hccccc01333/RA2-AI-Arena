@@ -16,7 +16,7 @@ def fields(row, keys):
     return {k: row[k] for k in keys.split() if k in row}
 
 
-def snapshot(rows, entries=None):
+def snapshot(rows, entries=None, remote=None):
     official = [r for r in rows if r.get("category") in ("weekly", "ladder")]
     check(official, "no scored season")
     latest = official[-1]
@@ -60,6 +60,19 @@ def snapshot(rows, entries=None):
                 [r for r in official if r.get("kind") in ("auto", "challenge")][-50:]
             )
         ]
+    if remote is not None:
+        data["remote"] = {
+            "players": [fields(v, "id version") for v in remote.values()],
+            "months": {},
+        }
+        for key, part in aggregate(rows, ("remote",)).items():
+            data["remote"]["months"][key] = {
+                "games": len(part["games"]),
+                "rows": [
+                    fields(p, "bot version track elo wins losses stalls")
+                    for p in part["overall"]
+                ],
+            }
     data.update(
         months=months,
         overall=board,
@@ -99,6 +112,12 @@ def reconcile(data, *, check_pages=False):
             data["months"].get(month, {}).get("games", 0) >= v["games"],
             "refusing stale standings",
         )
+    for month, v in prev.get("remote", {}).get("months", {}).items():
+        check(
+            data.get("remote", {}).get("months", {}).get(month, {}).get("games", 0)
+            >= v["games"],
+            "refusing stale remote scores",
+        )
     check(prev["season"] <= data["season"], "refusing older event")
     api(
         FILE,
@@ -112,6 +131,6 @@ def reconcile(data, *, check_pages=False):
     return True
 
 
-def publish(entries=None):
-    data = snapshot(completed(), entries)
+def publish(entries=None, remote=None):
+    data = snapshot(completed(), entries, remote)
     return reconcile(data, check_pages=True)

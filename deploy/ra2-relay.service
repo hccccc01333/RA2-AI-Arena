@@ -1,0 +1,28 @@
+[Unit]
+Description=RA2 Arena TLS relay
+After=network-online.target
+
+[Service]
+Type=simple
+User=ra2relay
+Group=ra2relay
+WorkingDirectory=/opt/ra2-relay
+ExecStart=/opt/ra2-relay/venv/bin/python -B /opt/ra2-relay/arena_relay.py --host 0.0.0.0 --port 443 --secret host.key --cert relay.pem --key relay.key
+Restart=on-failure
+RestartSec=10
+MemoryMax=128M
+CPUQuota=20%
+TasksMax=12
+LimitNOFILE=128
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

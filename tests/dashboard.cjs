@@ -56,6 +56,11 @@ if(d.overall.length>=2){
  elements.reset.onclick();
  assert.equal(elements.games.children.length,d.games.length);
 }
+if(d.remote){
+ const months=Object.keys(d.remote.months).sort().reverse();
+ assert.equal(elements.netTable.hidden,!months.length);
+ assert.equal(elements.netRows.children.length,d.remote.months[months[0]]?.rows.length||0);
+}
 if(d.pool?.length>=2){
  const a=d.pool.at(-1).id, b=d.pool[0].id;
  elements.challenger.value=a;elements.challenger.onchange();

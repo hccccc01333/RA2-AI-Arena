@@ -7,6 +7,10 @@ from pathlib import Path
 FILES = [
     "LICENSE",
     "sdk.py",
+    "REMOTE.md",
+    "arena_client.py",
+    "requirements.txt",
+    "remote_starter.py",
     "pyproject.toml",
     "CONTRIBUTING.md",
     "TRAINING.md",

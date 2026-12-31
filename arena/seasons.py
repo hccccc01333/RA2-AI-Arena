@@ -37,13 +37,15 @@ def version_id(name, entry):
         ident += "-" + entry["model"][:12]
     if "image" in entry:
         ident += "-" + entry["image"][-12:]
+    if "token_hash" in entry:
+        ident += "-" + entry["token_hash"][:12]
     return ident
 
 
-def aggregate(rows):
+def aggregate(rows, categories=("weekly", "ladder")):
     seasons = {}
     for data in rows:
-        if data.get("category") not in ("weekly", "ladder"):
+        if data.get("category") not in categories:
             continue
         key = data["season"][:6]
         part = seasons.setdefault(

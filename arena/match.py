@@ -194,39 +194,50 @@ def validate_orders(batch, obs):
 
 
 def turn(p, sim, seat, msg):
+    if hasattr(p, "exchange"):
+        return decide(sim, seat, msg, p.exchange)
     timer = Timer(90 if msg["tick"] == 0 else 8, p.kill)
     timer.daemon = True
     timer.start()
     try:
-        send(p, msg)
-        for _ in range(4097):
-            d = receive(p, 65536)
-            if set(d) == {"orders"}:
-                return validate_orders(d["orders"], msg["observation"])
-            q = d.pop("query", None)
-            check(q in ("build_options", "placement", "cell"), "unsupported query")
-            check(
-                set(d)
-                == {
-                    "build_options": set(),
-                    "placement": {"type_name", "x", "y"},
-                    "cell": {"x", "y"},
-                }[q],
-                "bad query",
-            )
-            ev = sim.ask(seat, q, **d)
-            if q == "cell":
-                ev = {"event": ev["event"]}
-            if q == "placement":
-                ev = {
-                    k: ev[k]
-                    for k in ("event", "valid", "in_build_area", "foundation_visible")
-                    if k in ev
-                }
-            send(p, ev)
-        raise ValueError("query budget")
+
+        def exchange(payload):
+            send(p, payload)
+            return receive(p, 65536)
+
+        return decide(sim, seat, msg, exchange)
     finally:
         timer.cancel()
+
+
+def decide(sim, seat, msg, exchange):
+    payload = msg
+    for _ in range(4097):
+        d = exchange(payload)
+        if set(d) == {"orders"}:
+            return validate_orders(d["orders"], msg["observation"])
+        q = d.pop("query", None)
+        check(q in ("build_options", "placement", "cell"), "unsupported query")
+        check(
+            set(d)
+            == {
+                "build_options": set(),
+                "placement": {"type_name", "x", "y"},
+                "cell": {"x", "y"},
+            }[q],
+            "bad query",
+        )
+        ev = sim.ask(seat, q, **d)
+        if q == "cell":
+            ev = {"event": ev["event"]}
+        if q == "placement":
+            ev = {
+                k: ev[k]
+                for k in ("event", "valid", "in_build_area", "foundation_visible")
+                if k in ev
+            }
+        payload = ev
+    raise ValueError("query budget")
 
 
 class Quiet:
@@ -250,7 +261,7 @@ class Quiet:
         return tick - self.last >= 16384 or tick - self.since >= 49152
 
 
-def match(folder, game, entries, allow=False, *, watch=None, human=None):
+def match(folder, game, entries, allow=False, *, watch=None, human=None, remote=None):
     folder.mkdir()
     check(shutil.disk_usage(folder).free > 128 * 1024**2, "low disk space")
     replay = folder / "match.jsonl.gz"
@@ -261,6 +272,10 @@ def match(folder, game, entries, allow=False, *, watch=None, human=None):
         for idx, e in enumerate(entries):
             if human is not None and idx == 0:
                 agents.append(None)
+                continue
+            if e.get("track") == "remote":
+                check(remote is not None, "remote transport unavailable")
+                agents.append(remote.seat(e))
                 continue
             name = "ra2-" + uuid.uuid4().hex
             args = command(e, name, allow)

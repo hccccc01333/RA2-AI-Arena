@@ -42,7 +42,7 @@ def main():
     if a.cmd == "league":
         run(a)
     if a.cmd == "validate":
-        print(*registry())
+        print(*registry(include_remote=True))
     if a.cmd == "verify":
         print(verify(a.replay))
     if a.cmd == "site":

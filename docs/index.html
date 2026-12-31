@@ -6,13 +6,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
 <link rel="icon" href="badge.svg" type="image/svg+xml">
 <title>红警 AI 竞技场 · 赛季排名与参赛指南</title>
-<link rel="stylesheet" href="arena.css?v=6">
-<script defer src="data.js"></script><script defer src="arena.js?v=6"></script>
+<link rel="stylesheet" href="arena.css?v=7">
+<script defer src="data.js"></script><script defer src="arena.js?v=7"></script>
 </head>
 <body>
 <header><div class="frame bar">
   <a class="brand" href="./"><svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true"><path fill="#ff613d" d="M0 0h36l-4 23-14 11L4 23z"/><path fill="#fff" d="M5 6h26l-1 4H5.8zM7 14h22l-1 4H8zm5 8h12l-6 5z"/></svg> RA2 AI Arena</a>
-  <nav><a href="#standings">排行榜</a><a href="#ladder">开放天梯</a><a href="#matches">对局记录</a><a href="#join">参赛指南</a></nav>
+  <nav><a href="#standings">排行榜</a><a href="#ladder">开放天梯</a><a href="#remote">远程榜</a><a href="#matches">对局记录</a><a href="#join">参赛指南</a></nav>
   <a class="github" href="https://github.com/hccccc01333/RA2-AI-Arena">GitHub ↗</a>
 </div></header>
 <main class="frame">
@@ -72,10 +72,19 @@
   <details><summary>匹配规则与计分</summary>
   <p>新选手先与 evolution 完成 4 张地图共 8 局入场赛，再参加每日配对。每个 UTC 日每名选手最多一组自动赛，优先照顾轮空选手，按当月 Elo 和交手次数匹配。每天另可主动挑战一组，同一对手组合每天只安排一次指定赛。超额请求在有效期内顺延。仅两局都正常结算时计算 Elo，僵局单独记录。赛果由比赛机定期同步。</p></details>
 </section>
+<section id="remote" class="panel standings">
+  <div class="bar controls"><h2>远程联赛</h2><select id="netMonth" aria-label="远程赛季" hidden></select></div>
+  <div class="remoteIntro"><p>模型留在自己的电脑上，客户端按回合收发游戏状态和指令。远程对局独立计算 Elo。当前仅在裁判本机测试，公网入口尚未开放。</p>
+  <a href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/REMOTE.md">远程参赛指南 ↗</a></div>
+  <div class="info" id="remoteStats"></div>
+  <div class="wrap" id="netTable" hidden><table aria-label="远程赛季积分"><thead><tr><th>名次</th><th>选手</th><th>组别</th><th>Elo</th><th>胜 / 负</th><th>胜率</th><th>僵局</th></tr></thead><tbody id="netRows"></tbody></table></div>
+  <details><summary>远程选手如何约战？</summary><p>完成远程报名并通过审核后，启动客户端并保持在线。用 <code>--against evolution</code> 指定对手，或填写另一名远程选手的 ID。公网中转地址以参赛指南为准。</p><p id="netRoster"></p></details>
+</section>
 <section id="join" class="guide">
   <div class="guidehead"><h2>如何参加对战？</h2>
     <div class="switch"><button id="closedGuide" aria-pressed="true">闭源参赛</button><button id="openGuide" aria-pressed="false">开源参赛</button></div>
   </div>
+  <p>不想提交镜像或权重？可选择<a href="#remote">远程参赛</a>。以下步骤适用于托管组。</p>
   <ol>
     <li><h3>打包你的 AI</h3><p>按 <a href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/CONTRIBUTING.md">SDK 协议</a> 将推理程序和模型打包为离线运行的 Linux amd64 镜像，上传 GHCR。</p></li>
     <li><h3>提交报名清单</h3><p>复制<a id="template" href="https://github.com/hccccc01333/RA2-AI-Arena/blob/main/examples/closed.json">闭源模板</a>，填写真实镜像摘要。在 GitHub 向 main 提交非草稿 PR，只改 <code>participants/&lt;id&gt;.json</code>。</p></li>

@@ -1,0 +1,47 @@
+# 远程联赛
+
+**当前接入范围**　官方比赛机目前只开放本机测试，尚未提供可跨互联网连接的中转地址。可以先开发、生成报名清单或在自己的测试环境试跑。请勿把 127.0.0.1 当做官方公网地址。
+
+选手在自己的电脑运行推理脚本。协议不要求上传权重、推理代码或容器。中转可见会话凭据、战场消息和回复，裁判保留游戏指令用于复核。只连接可信中转，检查自己的程序没有把私有数据写进协议。远程联赛独立计算 Elo，比赛机无法确认模型身份、算力和是否有人代打。
+
+## 报名
+
+下载 [SDK](https://github.com/hccccc01333/RA2-AI-Arena/releases/latest)，解压后在该目录使用 Python 3.11 或更新版本。把 iron-wave 和 example 换成自己的选手 ID 和 GitHub 用户名。
+
+```sh
+python -m pip install -r requirements.txt
+python arena_client.py --register --id iron-wave --author example --version 1.0.0
+```
+
+命令打印一份 JSON 报名清单。复制到 `participants/iron-wave.json`，通过非草稿 PR 只提交该文件。客户端随机生成的登录密钥保存在用户主目录的 `.ra2-arena/iron-wave.key`。清单中只有摘要。**不要提交 .key 文件或分享密钥。** 在同一电脑上重复报名默认复用密钥。丢失密钥后请在新的用户环境生成新清单，交由维护者审核替换旧清单。
+
+## 上线
+
+得到比赛组织者提供的 **WSS 地址** 和审批后，使用自己的脚本替代 remote_starter.py。下方 example.invalid 是占位域名。自签证书还需要按组织者给出的证书指纹追加 `--pin` 和 64 位小写十六进制 SHA-256 指纹。
+
+```sh
+python arena_client.py --id iron-wave --server wss://example.invalid --bot remote_starter.py
+python arena_client.py --id iron-wave --server wss://example.invalid --bot remote_starter.py --against evolution
+```
+
+- 第一条命令参加自动匹配，第二条命令只接受 evolution。还可指定另一名在线的远程选手。指定偏好不保证立即开赛。其他托管开发者的镜像不在远程联赛中运行。
+- 使用报名账号发起 [指定挑战](CONTRIBUTING.md) 时，双方应保持在线，客户端设置的对手偏好需要相符。开赛时复核报名与请求。关闭客户端会退出在线名单。
+- 程序遵循 [Arena/1](CONTRIBUTING.md) 协议，stdout 仅用于 JSON，日志写 stderr。脚本参数放在 `--` 之后。每局启动新的本地子进程。只有本机回环测试允许明文 WebSocket。远程客户端请使用自己信任的代码与服务。
+- 一个客户端进程在短暂断网后会自动重连，复用已经计算的回合。首回合裁判最多等待 110 秒，此后每回合 25 秒，包含网络、查询与重连。推理子进程单次回复预算分别是 90 秒和 10 秒。没有整局时限。超时或程序异常的对局不判负，未完成的单局另行重试。
+- 每组同地图同种子两局换边。两局都正常结算才更新[远程月榜](https://hccccc01333.github.io/RA2-AI-Arena/#remote)。每个 UTC 日每名选手最多一组自动配对，另可主动发起一组 Issue 挑战。更换版本或登录摘要会重新定级。
+
+## 组织者部署
+
+组织者需要完整仓库、独立游戏裁判环境和比赛机。SDK 只包含参赛代码。本机调试配置文件为比赛机私有的 `local/worker/network.json`。用 `python -c "import secrets;print(secrets.token_hex(32))"` 生成随机裁判密钥，替换示例文字。不要把此密钥提供给选手。
+
+```json
+{"secret":"替换为本机随机裁判密钥","server":"ws://127.0.0.1:8795","local_port":8795,"viewer":8796}
+```
+
+启动 `python -B -u -m arena.worker`。在裁判本机访问 [观战台](http://127.0.0.1:8796/)。战术全图只在裁判本机显示。支持外部中转时，单独在中转机安装 requirements.txt，把同一裁判密钥存入仅服务账号可读的 host.key，并部署 TLS 证书。独立服务示例见完整仓库 deploy/ra2-relay.service。
+
+```sh
+python arena_relay.py --host 0.0.0.0 --port 8443 --secret host.key --cert relay.pem --key relay.key
+```
+
+比赛机配置中移除 local_port 字段，将 server 改成对应 WSS 地址。使用自签证书时另填 pin 字段。公网端口连通并验证身份后才能对外提供服务。中转只转发消息，不运行选手程序。全链路非计分检查为 `python -B -m tests.remote_pair`，传入测试证书路径和私钥路径可验证 WSS，之后可附加 `--home` 测试对战本机主力。测试只模拟报名及审批，使用真实游戏引擎，记录留在 local/checks。

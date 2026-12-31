@@ -2,6 +2,12 @@
 
 [公开榜单](https://hccccc01333.github.io/RA2-AI-Arena/) · [下载 SDK](https://github.com/hccccc01333/RA2-AI-Arena/releases/latest) · [训练教程](TRAINING.md) · [赛事与进化](LEAGUE.md)
 
+## 权重留在本机
+
+[远程参赛指南](REMOTE.md) · [独立远程榜](https://hccccc01333.github.io/RA2-AI-Arena/#remote)
+
+远程参赛无需上传权重或镜像。官方中转目前只在裁判本机测试，尚未开放公网接入。以下托管组的镜像要求不适用于远程选手。
+
 ## 开放天梯
 
 [选择对手并发起挑战](https://hccccc01333.github.io/RA2-AI-Arena/#ladder) · [报名与挑战规则](CONTRIBUTING.md)
