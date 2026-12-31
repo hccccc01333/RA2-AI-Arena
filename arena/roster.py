@@ -102,6 +102,14 @@ def docker_args(image, name):
 
 def command(entry, name, allow):
     k = entry["id"]
+    if k == "arena.student":
+        policy = Path(entry["policy"]).resolve()
+        check(
+            policy.is_relative_to((ROOT / "local").resolve())
+            and policy.name == "student.json",
+            "invalid fitted policy",
+        )
+        return [sys.executable, "-B", "-m", "training.play", str(policy)]
     if k in BUILTIN:
         return [
             sys.executable,

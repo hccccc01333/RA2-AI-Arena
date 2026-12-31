@@ -33,13 +33,23 @@ class Local(VeraPlay):
             return query(cmd, **obj)
 
     def reset(self, game):
+        # Only the two-sided referee can end an arena match. This override
+        # is confined to this adapter process, never the training tree.
+        from vera_agent import stalemate
+
+        class RefereeDecides:
+            def observe(self, _obs):
+                return None
+
+        stalemate.Stalemate = RefereeDecides
         torch.set_num_threads(1)
         args = options(
             "base", {"map": game["map"], "seed": game["seed"], "difficulty": "hard"}
         )
-        if len(sys.argv)>2:
+        if len(sys.argv) > 2:
             from arena.pool import resolve
-            args[args.index("--model")+1]=str(resolve(sys.argv[2]))
+
+            args[args.index("--model") + 1] = str(resolve(sys.argv[2]))
         self.runner = decisions(args, session=self, lockstep=True)
 
     def act(self, obs):

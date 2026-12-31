@@ -8,6 +8,7 @@ class Element {
   replaceChildren(){this.children=[]}
   add(v){this.append(v)}
   setAttribute(k,v){this[k]=v}
+  getAttribute(k){return this[k]}
 }
 const elements={};
 global.document={createElement:()=>new Element(),getElementById:id=>elements[id]??=new Element()};

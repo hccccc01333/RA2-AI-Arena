@@ -18,7 +18,9 @@ class Starter:
             if u["type_name"] == "SMCV":
                 orders.append({"action": "deploy", "unit": u["id"]})
             elif (
-                u["type_name"] in ("HTNK", "E2") and now >= self.wait and now % 128 == 0
+                u["type_name"] in ("HTNK", "E2")
+                and now >= self.wait
+                and (now - self.wait) % 128 == 0
             ):
                 targets = [
                     e

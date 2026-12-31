@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RA2 Arena · 比赛大厅</title><link rel="stylesheet" href="/live.css"><script defer src="/live.js"></script></head>
+<body><main>
+<header><strong><b>▰</b> RA2 AI ARENA</strong><small id="link">连接裁判中</small><a href="https://hccccc01333.github.io/RA2-AI-Arena/" target="_blank" rel="noopener">公开榜单 ↗</a></header>
+<section class="layout">
+<div class="field">
+<div class="top"><h1 id="title">战术观战台</h1><span id="tick">等待开局</span></div>
+<div class="map"><canvas id="radar" width="900" height="660" aria-label="实时战术地图"></canvas><div id="splash"><strong>选择一场比赛</strong><p>实时查看位置、兵力与资源</p></div></div>
+<button id="zoom">放大战场</button><div class="teams"><span id="a">A · 青色</span><span id="b">B · 橙色</span></div>
+<p id="tip">圆点代表步兵，菱形代表载具，方块代表建筑。地图为实际坐标投影。</p>
+</div>
+<aside>
+<h2>发起比赛</h2>
+<label>战场<select id="map"></select></label>
+<div class="pair"><label>座位 A<select id="left"></select></label><label>座位 B / 挑战对象<select id="right"></select></label></div>
+<div id="modes"><button class="primary" id="spectate">观看换边赛</button><button id="human">我来挑战 B</button><button id="ladder">天梯自动匹配</button><button id="weekly">本周锦标赛</button></div>
+<p id="next"></p>
+<p id="notice" role="status"></p>
+<div id="tools" hidden>
+<h2>我的指令</h2>
+<div class="pair"><button id="step">单步 +32</button><button id="auto">连续推进</button></div>
+<div class="pair"><button id="army">全选战斗单位</button><button id="deploy">展开基地车</button></div>
+<label>操作<select id="action"><option value="select">点击选兵</option><option value="attack_move">攻击移动</option><option value="move">普通移动</option><option value="attack">集火目标</option><option value="capture">占领建筑</option><option value="repair">维修建筑</option><option value="place">放置完工建筑</option></select></label>
+<label>生产<select id="build"></select></label><div class="pair"><button id="buy">加入队列</button><button id="release">释放已完成单位</button></div>
+<p id="factories"></p><button id="cancel">退出挑战（不计分）</button>
+</div>
+</aside></section>
+<section class="below"><div><div class="top"><h2>赛季排名</h2><select id="season" aria-label="赛季"></select></div><div id="ratings"></div><p id="events"></p><p>按 UTC 自然月重置。仅天梯、周赛计分。</p></div>
+<div><h2>最近赛果</h2><div id="results"></div></div></section>
+<footer>ARENA / 04　·　本机比赛服务　·　真人挑战仅显示己方视野</footer>
+</main></body></html>

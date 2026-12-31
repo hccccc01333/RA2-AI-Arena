@@ -61,7 +61,7 @@ def write(p, data):
         json.dump(data, f, indent=2, ensure_ascii=False)
 
 
-def run(args):
+def run(args, *, observe=None, category="league", week=None):
     r = registry()
     lineup = {k: r[k].copy() for k in args.players}
     jobs = list(schedule(args.players, args.maps, args.repeat, args.seed))
@@ -71,6 +71,7 @@ def run(args):
     )
     if "evolution" in lineup:
         from .pool import active
+
         lineup["evolution"]["model"] = active()
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%S%fZ")
     out = ROOT / "local" / stamp
@@ -78,6 +79,8 @@ def run(args):
     print(out, flush=True)
     meta = {
         "season": stamp,
+        "category": category,
+        "week": week,
         "engine": digest(ENGINE),
         "seed": args.seed,
         "roster": lineup,
@@ -87,7 +90,17 @@ def run(args):
     for i, (game, ids) in enumerate(jobs):
         folder = out / f"{i:04}"
         try:
-            row = match(folder, game, [lineup[k] for k in ids], args.isolated_worker)
+
+            def watch(views, game=game, ids=ids, i=i):
+                observe(game, ids, i, len(jobs), views)
+
+            row = match(
+                folder,
+                game,
+                [lineup[k] for k in ids],
+                args.isolated_worker,
+                watch=watch if observe else None,
+            )
         except Exception as e:  # noqa: BLE001 - isolate each failed fixture and retain evidence
             row = dict(**game, players=ids, reason="error")
             print(type(e).__name__, str(e)[:400], flush=True)

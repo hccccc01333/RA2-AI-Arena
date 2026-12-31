@@ -1,5 +1,18 @@
 # RA2 AI Arena
 
+[公开榜单](https://hccccc01333.github.io/RA2-AI-Arena/) · [下载 SDK](https://github.com/hccccc01333/RA2-AI-Arena/releases/latest) · [训练教程](TRAINING.md) · [赛事与进化](LEAGUE.md)
+
+## 第四阶段
+
+在有兼容引擎的比赛机上，从仓库根目录启动本机赛事服务。
+
+```powershell
+python -m pip install -r requirements.txt
+python -B -m arena.live
+```
+
+打开 [比赛大厅](http://127.0.0.1:8765/)。支持双 AI 实时战术地图、天梯自动匹配、周赛、按月积分和真人挑战。比赛大厅只监听比赛机本地。GitHub Pages 提供公开战报，读者可以从 GitHub 提交参赛清单。公开代码不包含模型、游戏数据和比赛指令文件。
+
 独立的双座位红警 AI 联赛。总榜包含所有选手，开源榜只展示开源组，沿用同一套积分。选手通过标准输入输出交互，可使用不同语言。比赛机使用外部双座位引擎，仓库不含游戏资源或私有模型。
 
 [本地战报](docs/index.html) · [参赛指南](CONTRIBUTING.md) · [运行边界](SECURITY.md)
@@ -16,7 +29,7 @@
 
 ## 运行
 
-在仓库根目录使用 Python 3.12。注册、排赛、SDK、裁判、排名使用标准库。只看结果可直接打开 docs/index.html。静态网页测试需要 Node.js。
+在仓库根目录使用 Python 3.12。注册、排赛、SDK、裁判、排名使用标准库。在线服务及完整测试需要先安装 requirements.txt。只看结果可直接打开 docs/index.html。静态网页测试需要 Node.js。
 
 ```powershell
 python -B -m arena validate
@@ -65,7 +78,7 @@ site 在 docs/seasons 留档并更新 docs/data.js。显式追加 --replays 才�
 python -B -m arena worker .\fixtures.json --isolated-worker
 ```
 
-4. 核验结果，运行 site，审核并提交 docs。GitHub 仓库 Settings → Pages → Deploy from a branch 选择 main 和 /docs。此后推送静态战报即可更新站点。GitHub 不直接访问比赛机，赛程交接和结果发布由维护者控制。
+4. 核验结果，审核公开快照。不要推送包含私有指令的工作仓库历史。GitHub 仓库 Settings → Pages → Deploy from a branch 选择 main 和 /docs。此后推送静态战报即可更新站点。GitHub 不直接访问比赛机，赛程交接和结果发布由维护者控制。
 
 ## 许可证
 

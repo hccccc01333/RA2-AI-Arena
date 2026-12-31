@@ -254,16 +254,17 @@ def match(folder, game, entries, allow=False, *, watch=None, human=None):
         log = stack.enter_context((folder / "referee.log").open("xb"))
         sim = Game(stack, game, log)
         agents = []
-        for idx,e in enumerate(entries):
-            if human is not None and idx==0:
+        for idx, e in enumerate(entries):
+            if human is not None and idx == 0:
                 agents.append(None)
                 continue
             name = "ra2-" + uuid.uuid4().hex
             args = command(e, name, allow)
-            if e["id"]=="evolution":
+            if e["id"] == "evolution":
                 if "model" not in e:
                     from .pool import active
-                    e=dict(e,model=active())
+
+                    e = dict(e, model=active())
                 args.append(e["model"])
             external = "image" in e
             agents.append(
@@ -288,22 +289,27 @@ def match(folder, game, entries, allow=False, *, watch=None, human=None):
         )
         counts = [0, 0]
         from .analysis import Inspector
-        inspector=Inspector()
+
+        inspector = Inspector()
         while not sim.reason:
             views = sim.views()
             inspector.observe(views)
-            if watch:watch(views)
+            if watch:
+                watch(views)
             if quiet.stuck(views):
                 sim.reason = "stalemate"
                 break
             batches = []
             for i, p in enumerate(agents):
                 try:
-                    msg=frame(game,i,views)
+                    msg = frame(game, i, views)
                     if p is None:
-                        batch=validate_orders(human(msg,sim.ask(0,"build_options").get("options",[])),msg["observation"])
+                        batch = validate_orders(
+                            human(msg, sim.ask(0, "build_options").get("options", [])),
+                            msg["observation"],
+                        )
                     else:
-                        batch=turn(p, sim, i, msg)
+                        batch = turn(p, sim, i, msg)
                 except Exception as ex:
                     raise RuntimeError(
                         f"{entries[i]['id']} tick {sim.obs['tick']}: {ex}"
@@ -320,7 +326,7 @@ def match(folder, game, entries, allow=False, *, watch=None, human=None):
             tick=sim.obs["tick"],
             orders=counts,
         )
-        result["analysis"]=inspector.finish(sim.reason)
+        result["analysis"] = inspector.finish(sim.reason)
         emit(end=result)
     result["sha256"] = digest(replay)
     return result

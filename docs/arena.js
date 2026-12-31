@@ -27,12 +27,18 @@ function matches(){
     const win=g.reason==="victory"?g.players[0]:g.reason==="defeat"?g.players[1]:null;
     const result=el("span",win || (g.reason==="stalemate"?"僵局":"未计分"));
     if(win)result.className="win";
-    let file="本地";
+    let file="未公开";
     if(g.file && /^matches\/[0-9TZ]+\/[0-9]+\/match\.jsonl\.gz$/.test(g.file)){
       file=el("a","下载 ↓");file.href=g.file;file.download="arena-"+i+".jsonl.gz";file.title=g.sha256;
     }
     row("games",[i+1,label(mapName(g.map),g.seed),...g.players,result,g.tick,file]);
   });
+}
+function monthly(){
+ const m=data.months[$("month").value];
+ $("seasonRows").replaceChildren();
+ m.rows.filter(r=>$("open").getAttribute("aria-pressed")!=="true"||r.track==="open").forEach((p,i)=>row("seasonRows",[i+1,label(p.bot,"v"+p.version),p.track==="open"?"开源":"闭源",p.elo.toFixed(1),p.wins+" / "+p.losses,p.stalls]));
+ $("monthEvents").textContent="本月 "+m.events+" 场赛事 · "+m.games+" 局 · 按 UTC 自然月计分";
 }
 if(data){
  $("date").textContent="SEASON / "+data.season.slice(0,8)+" UTC · "+data.seed;
@@ -42,4 +48,12 @@ if(data){
  $("maps").onchange=matches;
  for(const k of ["overall","open"])$(k).onclick=()=>board(k);
  board("overall");matches();
+ if(data.months && Object.keys(data.months).length){
+  $("seasonPanel").hidden=false;
+  for(const m of Object.keys(data.months).sort().reverse())$("month").add(new Option(m.slice(0,4)+" / "+m.slice(4),m));
+  $("month").value=Object.keys(data.months).sort().reverse()[0];
+  $("month").onchange=monthly;
+  for(const k of ["overall","open"])$(k).onclick=()=>{board(k);monthly()};
+  monthly();
+ }
 }else{$("note").textContent="本赛季尚未发布成绩。"}
