@@ -31,36 +31,12 @@ def build():
                 .removeprefix("window.ARENA=")
                 .removesuffix(";")
             )
-            from arena.seasons import aggregate, completed
-
-            all_rows = completed()
-            rated = [r for r in all_rows if r.get("category") in ("weekly", "ladder")]
-            if rated:
-                d = next(
-                    (r for r in reversed(rated) if r["category"] == "weekly"), rated[-1]
-                )
-            d["months"] = {
-                m: {
-                    "events": len(s["events"]),
-                    "games": len(s["games"]),
-                    "rows": [
-                        {
-                            k: r[k]
-                            for k in (
-                                "bot",
-                                "version",
-                                "track",
-                                "elo",
-                                "wins",
-                                "losses",
-                                "stalls",
-                            )
-                        }
-                        for r in s["overall"]
-                    ],
-                }
-                for m, s in aggregate(all_rows).items()
-            }
+            from arena.seasons import completed
+            from arena.sync import snapshot, encode
+            rows=completed()
+            if any(r.get("category") in ("ladder","weekly") for r in rows):
+                dst.write_bytes(encode(snapshot(rows)))
+                continue
             for game in d["games"]:
                 for k in ["file", "orders", "analysis", "sha256", "opening"]:
                     game.pop(k, None)

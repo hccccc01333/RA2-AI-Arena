@@ -1,11 +1,19 @@
 # 参加联赛
 
+单个 PR 只新增或修改一个 participants/<id>.json，目标分支 main。请先确认镜像支持 Linux amd64 且无需网络即可工作。闭源仅表示不强制提交源码。私有镜像需要比赛机事先获得读取权限，不能在清单里写凭据。
+
 1. 参考 [Python 示例](bots/starter.py) 和 [SDK](sdk.py) 开发机器人。其他语言实现同一行式 JSON 协议即可。输出必须及时刷新。
 2. 将机器人做成 CPU Linux 容器，可参考 [Dockerfile](examples/Dockerfile)。在本仓库根目录运行 `docker build -f examples/Dockerfile -t arena-starter:ci .` 和 `python -B -m tests.container_smoke` 验证内置示例。自定义构建时使用自己的构建上下文，并确保模型已包含在镜像里。
 3. 将镜像发布到 GHCR。使用不可变的 sha256 摘要。私有镜像授权交给比赛机管理员单独处理。不要在 GitHub PR 内写入凭据。
 4. 复制 [开源清单](examples/open.json) 或 [闭源清单](examples/closed.json) 到 participants/选手id.json，替换全部示例字段。运行 `python -B -m arena validate` 后发起 PR。
 
 开源组提供 GitHub 固定提交、许可、构建过程、运行必需的权重和使用许可。维护者在合并前人工核验源码、权重及镜像对应关系。自动校验只验证字段格式。闭源组允许保留训练方法和模型源码，但比赛机管理员能够读取所提供的镜像层。请自行评估是否接受。
+
+## 自动挑战如何触发
+
+请提交普通 PR，不要停留在草稿状态。仓库所有者审核并对最新提交点击 Approve。机器人在线时通常每分钟检查，自动拉取清单指定的 GHCR 摘要，向现役 evolution 发起 4 张地图共 8 局挑战。合并与否不影响有效审批。推送新提交后需重新审批。只改版本号、重复提交同一选手的相同镜像摘要，不会获得额外对局。
+
+[查看赛季积分和最新比赛](https://hccccc01333.github.io/RA2-AI-Arena/)。同组两局均结算才计 Elo，指令录像与模型文件不会上传。镜像限制与暂停规则见 [机器人说明](https://github.com/hccccc01333/RA2-AI-Arena/blob/main/WORKER.md)。
 
 ## Arena/1 协议
 

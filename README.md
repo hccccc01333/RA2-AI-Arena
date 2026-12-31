@@ -2,6 +2,10 @@
 
 [公开榜单](https://hccccc01333.github.io/RA2-AI-Arena/) · [下载 SDK](https://github.com/hccccc01333/RA2-AI-Arena/releases/latest) · [训练教程](TRAINING.md) · [赛事与进化](LEAGUE.md)
 
+## 自动挑战
+
+开发者提交单个 [参赛清单](CONTRIBUTING.md)，仓库所有者对最终提交执行 Approve 后，比赛机会轮询并校验清单、自动拉取固定摘要镜像，在独立容器中挑战 evolution。四图各交换座位一次，共 8 局。每组完成重放校验后更新 Elo 和 [公开排行榜](https://hccccc01333.github.io/RA2-AI-Arena/)。无需手动合并即可触发，机器人不代为合并。详情见 [自动比赛与同步](WORKER.md)。
+
 ## 第四阶段
 
 在有兼容引擎的比赛机上，从仓库根目录启动本机赛事服务。
@@ -72,13 +76,13 @@ site 在 docs/seasons 留档并更新 docs/data.js。显式追加 --replays 才�
 
 1. 在独立 GitHub 仓库启用 main 分支保护、维护者审核和 Registration and fixtures 检查。请先确认要发布 docs 内的示例比赛和录像。
 2. PR 只提交注册清单。GitHub 托管运行器检查格式、赛程、单元测试和榜单。合入 main 后测试内置示例容器并生成 fixtures 工件。工作流不运行外部提交的镜像。
-3. 维护者在独立比赛机上使用审核过的对应提交与赛程，预先准备镜像。解压下载的工件后执行下列命令。worker 会逐项对照本地名单和排赛规则，拒绝改动过的计划。使用 league 可单独指定部分选手。
+3. 自动挑战走 arena.worker。手工循环赛仍可在独立比赛机上使用审核过的对应提交与赛程，预先准备镜像。解压下载的工件后执行下列命令。worker 会逐项对照本地名单和排赛规则，拒绝改动过的计划。使用 league 可单独指定部分选手。
 
 ```powershell
 python -B -m arena worker .\fixtures.json --isolated-worker
 ```
 
-4. 核验结果，审核公开快照。不要推送包含私有指令的工作仓库历史。GitHub 仓库 Settings → Pages → Deploy from a branch 选择 main 和 /docs。此后推送静态战报即可更新站点。GitHub 不直接访问比赛机，赛程交接和结果发布由维护者控制。
+4. 核验结果，审核公开快照。不要推送包含私有指令的工作仓库历史。GitHub 仓库 Settings → Pages → Deploy from a branch 选择 main 和 /docs。此后推送静态战报即可更新站点。比赛机主动读取 GitHub。自动模式仅写入脱敏后的 docs/data.js。
 
 ## 许可证
 

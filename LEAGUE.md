@@ -1,5 +1,9 @@
 # 比赛机操作手册
 
+## 自动报名挑战
+
+[自动机器人](WORKER.md) 与手动循环赛分开运行。对最终版本的有效 Approve 可直接触发挑战。下述提前准备镜像、合并和重启比赛服务仅适用于手工名单与现有周赛。
+
 ## 公开参赛
 
 选手通过 [报名指南](CONTRIBUTING.md) 提交清单。GitHub Actions 在 PR 检查、合并和每周一 00:17 UTC 生成赛程。通过审核后，管理员在专用比赛机准备固定摘要镜像，使用对应提交运行 worker 或用 --isolated-worker 启用在线赛的外部选手。比赛机不会自动拉取 PR、未审核的代码或镜像。新增选手后重启比赛服务即可读取名单。
@@ -41,7 +45,7 @@ python -B -m arena.pool challenge --checkpoint round26/p4.pt --seed 90262
 
 ## 发布与复核
 
-私有比赛仓库的 `python -B public_snapshot.py` 读取跟踪的源文件与已结束赛季，生成 local/public 独立发布目录，过滤 local、docs/matches、私有赛季快照和模型摘要。请审核发布目录的 git diff 和文件清单。公开发布使用该独立仓库，绝不从带有历史指令的私有仓库推送。页面显示最近完成的周赛，尚无周赛时使用最近天梯或本地快照。比赛机不会在无人审核时自动向 GitHub 推送结果。
+私有比赛仓库的 `python -B public_snapshot.py` 读取跟踪的源文件与已结束赛季，生成 local/public 独立发布目录，过滤 local、docs/matches、私有赛季快照和模型摘要。请审核发布目录的 git diff 和文件清单。公开发布使用该独立仓库，绝不从带有历史指令的私有仓库推送。页面显示最近完成的周赛，尚无周赛时使用最近天梯或本地快照。启用 arena.worker 后，计分赛果通过白名单自动更新 docs/data.js，包含私有记录的仓库历史始终留在本地。
 
 ```powershell
 python -B -m unittest discover -s tests

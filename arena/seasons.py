@@ -78,4 +78,4 @@ def completed():
             continue
         if not any(g["reason"] == "error" for g in d["games"]):
             rows.append(d)
-    return rows
+    return sorted(rows, key=lambda r: r["season"])

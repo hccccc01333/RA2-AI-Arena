@@ -39,6 +39,9 @@ class Host:
         self.pulse = 0
 
     def info(self, token):
+        if time.monotonic() - getattr(self, "last_refresh", 0) > 5:
+            self.history = aggregate(completed())
+            self.last_refresh = time.monotonic()
         key = self.human_key
         human = bool(key and secrets.compare_digest(key, token))
         rankings = {

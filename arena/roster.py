@@ -79,13 +79,15 @@ def docker_args(image, name):
         "docker",
         "run",
         "--pull=never",
+        "--no-healthcheck",
+        "--ipc=private",
+        "--security-opt=no-new-privileges",
         "--name",
         name,
         "-i",
         "--network=none",
         "--read-only",
         "--cap-drop=ALL",
-        "--security-opt=no-new-privileges",
         "--user=65534:65534",
         "--pids-limit=64",
         "--memory=1g",
@@ -118,8 +120,10 @@ def command(entry, name, allow):
             "bots." + ("evolution" if k == "evolution" else "starter"),
             k,
         ]
+    from .isolation import prefix
+
     check(
-        allow and shutil.which("docker"),
+        allow and shutil.which("wsl.exe" if prefix() else "docker"),
         "External agents require --isolated-worker and Docker",
     )
-    return docker_args(entry["image"], name)
+    return prefix() + docker_args(entry["image"], name)

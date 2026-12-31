@@ -3,6 +3,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/data.js'
   workflow_dispatch:
   schedule:
     - cron: '17 0 * * 1'

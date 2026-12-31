@@ -53,6 +53,7 @@ def process(args, log, name=None):
         stdout=-1,
         stderr=log,
         cwd=ROOT,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         env=dict(
             os.environ,
             EVOLUTION_ROOT=str(EV),
@@ -70,11 +71,14 @@ def process(args, log, name=None):
         p.stdin.close()
         p.stdout.close()
         if name:
+            from .isolation import docker
+
             subprocess.run(
-                ["docker", "stop", "--time", "1", name],
+                docker() + ["stop", "--time", "1", name],
                 stdout=-3,
                 stderr=-3,
                 timeout=15,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 check=False,
             )
 
