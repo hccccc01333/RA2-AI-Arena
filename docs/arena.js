@@ -178,7 +178,21 @@ for(const id of ["closedGuide","openGuide"])$(id).onclick=()=>{
 };
 if(data)display();
 else $("note").textContent="本赛季尚未发布成绩。";
+async function showTrial(){
+  try{
+    const res=await fetch("remote-check.json?v="+Math.floor(Date.now()/60000),{cache:"no-store"});
+    if(!res.ok)return;
+    const test=await res.json();
+    if(test.category!=="exhibition"||test.kind!=="auto"||test.games.length!==2||test.rows.length!==2)return;
+    const method=test.connection==="wss"?"公网加密中转":"管理连接";
+    const d=test.season;
+    $("trialInfo").textContent=d.slice(0,4)+"."+d.slice(4,6)+"."+d.slice(6,8)+" UTC　"+method+"　"+mapName(test.games[0].map)+"　自动配对、两局换边。以下为独立测试积分，不计入正式榜。";
+    standings("trialRows",test.rows);
+    $("trial").hidden=false;
+  }catch{ /* Keep the last verified exhibition visible when offline. */ }
+}
 async function refresh(){
+  void showTrial();
   try{
     const res=await fetch("data.js?v="+Math.floor(Date.now()/60000),{cache:"no-store"});
     if(!res.ok)throw Error();
