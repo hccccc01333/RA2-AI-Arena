@@ -184,7 +184,7 @@ async function showTrial(){
     if(!res.ok)return;
     const test=await res.json();
     if(test.category!=="exhibition"||test.kind!=="auto"||test.games.length!==2||test.rows.length!==2)return;
-    const method=test.connection==="wss"?"公网加密中转":"管理连接";
+    const method=test.connection==="tunnel"?"端到端加密隧道":test.connection==="wss"?"公网加密中转":"管理连接";
     const d=test.season;
     $("trialInfo").textContent=d.slice(0,4)+"."+d.slice(4,6)+"."+d.slice(6,8)+" UTC　"+method+"　"+mapName(test.games[0].map)+"　自动配对、两局换边。以下为独立测试积分，不计入正式榜。";
     standings("trialRows",test.rows);

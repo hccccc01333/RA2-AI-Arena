@@ -9,6 +9,8 @@ FILES = [
     "sdk.py",
     "REMOTE.md",
     "arena_client.py",
+    "arena_tunnel.py",
+    "tunnel-requirements.txt",
     "requirements.txt",
     "remote_starter.py",
     "pyproject.toml",

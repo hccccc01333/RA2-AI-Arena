@@ -32,7 +32,7 @@ def summary(folder):
     )
     check(
         data["season"] == marker["season"]
-        and marker["connection"] in ("ssh-agent", "wss"),
+        and marker["connection"] in ("ssh-agent", "wss", "tunnel"),
         "invalid marker",
     )
     check(
