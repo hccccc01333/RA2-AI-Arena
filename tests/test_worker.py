@@ -95,6 +95,16 @@ class WorkerTests(unittest.TestCase):
         with patch.object(sub, "api", return_value=dict(pr, state="closed")):
             self.assertIsNone(sub.approved_open(7))
 
+    def test_pages_in_flight(self):
+        with (
+            patch.object(
+                sync, "api", side_effect=[{"content": "e30="}, {"status": "building"}]
+            ) as api,
+            self.assertRaisesRegex(ValueError, "Pages busy"),
+        ):
+            sync.reconcile({"season": "202612"}, check_pages=True)
+        self.assertEqual(api.call_count, 2)
+
     def test_preflight_lockout(self):
         with (
             patch.object(worker, "pending", return_value=0),

@@ -64,11 +64,18 @@ def encode(data):
     ).encode()
 
 
-def reconcile(data):
+def reconcile(data, *, check_pages=False):
     remote = api(FILE + "?ref=main")
     raw = base64.b64decode(remote["content"])
     if raw == encode(data):
         return False
+    if check_pages:
+        # Coalesce all fresh scores while the previous site build owns the queue.
+        status = api("pages/builds/latest")["status"]
+        check(
+            status not in {"building", "queued", "pending"},
+            "Pages busy; retry on next poll",
+        )
     prev = json.loads(
         raw.decode().strip().removeprefix("window.ARENA=").removesuffix(";")
     )
@@ -91,4 +98,5 @@ def reconcile(data):
 
 
 def publish():
-    return reconcile(snapshot(completed()))
+    data = snapshot(completed())
+    return reconcile(data, check_pages=True)
