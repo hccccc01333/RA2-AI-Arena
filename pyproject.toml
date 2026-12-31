@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ra2-ai-arena-sdk"
-version = "2.1.0"
+version = "2.2.0"
 description = "Arena/1 line protocol for independent RTS bots"
 requires-python = ">=3.10"
 license = {text = "MIT"}

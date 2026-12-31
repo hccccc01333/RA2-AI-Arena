@@ -156,6 +156,8 @@ class Channel:
 
     async def read(self):
         while True:
+            if time.time() >= self.expires:
+                raise TimeoutError("expired")
             packet = await asyncio.wait_for(
                 self.inbox.get(), max(0, self.expires - time.time())
             )
@@ -293,14 +295,16 @@ async def player_loop(ch, token, bot, against=None, rounds=None):
 
 async def run(args):
     cfg = json.loads(args.file.read_text())
+    if args.mode == "join" and (
+        args.id != cfg["player"] or not args.bot or not args.bot.is_file()
+    ):
+        raise ValueError("check player ID and local bot")
     ch = Channel(cfg, args.mode == "host")
     try:
         await ch.start()
         if ch.host:
             await host_loop(ch, 8795, [])
         else:
-            if args.id != ch.player or not args.bot:
-                raise ValueError("check player ID and local bot")
             token = (HOME / (args.id + ".key")).read_text().strip()
             extra = args.extra[1:] if args.extra[:1] == ["--"] else args.extra
             await player_loop(
@@ -326,6 +330,8 @@ if __name__ == "__main__":
     if extra and extra[0] != "--":
         p.error("use -- before bot arguments")
     args.extra = extra
+    if args.mode == "invite" and not args.id:
+        p.error("invite requires --id")
     if args.mode == "invite":
         cfg = invitation(args.id, args.broker, args.minutes)
         with os.fdopen(

@@ -1,8 +1,8 @@
 # 远程联赛
 
-**当前接入范围**　[跨机验证赛](https://hccccc01333.github.io/RA2-AI-Arena/#remote)使用预先配置的 Linux 和 Windows 示例选手，实测自动配对、同图换边、回放核验和独立榜单同步。页面标为“管理连接”的对局通过受控的远程命令运行 Linux 选手。该通道不向参赛者提供，验证赛不计入正式 Elo。官方公网中转尚未开放。可以先开发、生成报名清单或在自己的测试环境试跑。请勿把 127.0.0.1 当做官方公网地址。
+**当前接入范围**　[跨机验证赛](https://hccccc01333.github.io/RA2-AI-Arena/#remote)使用预先配置的 Linux 和 Windows 示例选手，实测自动配对、同图换边、回放核验和独立榜单同步。页面标为“管理连接”的对局通过受控的远程命令运行 Linux 选手。该通道不向参赛者提供，验证赛不计入正式 Elo。标为“端到端加密隧道”的验证赛通过限时邀请连接。公共 WSS 地址尚未开放。请勿把 127.0.0.1 当做官方公网地址。
 
-选手在自己的电脑运行推理脚本。协议不要求上传权重、推理代码或容器。中转可见会话凭据、战场消息和回复，裁判保留游戏指令用于复核。只连接可信中转，检查自己的程序没有把私有数据写进协议。远程联赛独立计算 Elo，比赛机无法确认模型身份、算力和是否有人代打。
+选手在自己的电脑运行推理脚本。协议不要求上传权重、推理代码或容器。普通 WSS 模式的中转可见会话凭据、战场消息和回复。邀请模式在比赛电脑和选手客户端之间另行加密，裁判保留游戏指令用于复核。只连接可信中转，检查自己的程序没有把私有数据写进协议。远程联赛独立计算 Elo，比赛机无法确认模型身份、算力和是否有人代打。
 
 ## 报名
 
@@ -15,7 +15,29 @@ python arena_client.py --register --id iron-wave --author example --version 1.0.
 
 命令打印一份 JSON 报名清单。复制到 `participants/iron-wave.json`，通过非草稿 PR 只提交该文件。客户端随机生成的登录密钥保存在用户主目录的 `.ra2-arena/iron-wave.key`。清单中只有摘要。**不要提交 .key 文件或分享密钥。** 在同一电脑上重复报名默认复用密钥。丢失密钥后请在新的用户环境生成新清单，交由维护者审核替换旧清单。
 
-## 上线
+## 加密邀请测试
+
+使用 Python 3.11 或更新版本及 SDK 2.2.0。该模式适合短时验证。组织者和选手只主动连出，无需开放入站端口。默认使用 [EMQX 公共测试服务](https://www.emqx.com/zh/mqtt/public-mqtt5-broker) 的 TLS 8883 端口。消息另用 AES-256-GCM 加密，公共服务仍可看到连接、主题、包长及收发时刻，也可能丢包或断开。请仅使用测试材料。常驻联赛应使用有访问控制的专用服务。
+
+1. 组织者启动本机裁判，保持回环端口 8795 可用。只给审核通过的 ID 创建邀请。以下命令在仓库根目录执行，先确保 local 目录存在。
+
+```sh
+python -m pip install -r tunnel-requirements.txt
+python arena_tunnel.py invite --id iron-wave --file local/iron-wave.invite --minutes 60
+python arena_tunnel.py host --file local/iron-wave.invite
+```
+
+2. 组织者通过双方认可的私密渠道传递邀请文件。每位选手单独生成，禁止发到仓库、Issue 或聊天群。每个邀请只能同时服务一个客户端，按到期时间失效。不要复用过往邀请。
+3. 选手确认邀请来自可信的组织者，使用自己报名的电脑，在 SDK 目录运行以下命令。登录密钥仍保存在选手本机，比赛电脑会收到登录凭据用于验证。
+
+```sh
+python -m pip install -r tunnel-requirements.txt
+python arena_tunnel.py join --file iron-wave.invite --id iron-wave --bot remote_starter.py -- spear
+```
+
+连接时先采集 10 次加密消息往返时间，再验证报名。上线后自动进入匹配池。指定对手时在脚本参数分隔符前加 `--against evolution`。隧道断开或邀请过期时，进程退出，未完成的比赛不算胜负。重新连接需要双方重启隧道。比赛引擎、裁判和观战接口均不对公网开放。
+
+## WSS 上线
 
 得到比赛组织者提供的 **WSS 地址** 和审批后，使用自己的脚本替代 remote_starter.py。下方 example.invalid 是占位域名。自签证书还需要按组织者给出的证书指纹追加 `--pin` 和 64 位小写十六进制 SHA-256 指纹。
 
