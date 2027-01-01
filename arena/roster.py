@@ -12,6 +12,7 @@ MAPS = {
     "BldFeud.MAP": [[36, 77], [77, 36]],
 }
 IMAGE = r"ghcr\.io/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}"
+CODEWAR_SOURCE = "https://github.com/hccccc01333/RA2-AI-Arena/tree/eb4c02f7b917ad9aa65ff5c8d35a52a21e903e2c/bots/codewar"
 BUILTIN = {"spear": "open", "guard": "open", "evolution": "closed", "codewar": "open"}
 
 
@@ -72,7 +73,7 @@ def registry(*, include_remote=False):
     r["codewar"].update(
         author="hccccc01333",
         license="MIT",
-        source="https://github.com/hccccc01333/codewar/tree/9f88433307f16d89fa672cf5b537bd787bd628ad",
+        source=CODEWAR_SOURCE,
     )
     for p in sorted((ROOT / "participants").glob("*.json")):
         check(not p.is_symlink() and p.stat().st_size < 8192, "invalid manifest")

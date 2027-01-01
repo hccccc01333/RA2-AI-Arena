@@ -2,6 +2,9 @@
 !sdk.py
 !bots/
 !bots/starter.py
+!bots/codewar/
+!bots/codewar/*.py
+!bots/codewar/LICENSE
 !bots/__init__.py
 !examples/
 !examples/Dockerfile

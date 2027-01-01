@@ -10,7 +10,7 @@
 
 ## 内置开源选手
 
-[codewar 1.0.0](https://github.com/hccccc01333/codewar/tree/9f88433307f16d89fa672cf5b537bd787bd628ad) 与 spear、guard 同属开源组。赛事仓库内的 [策略代码](bots/codewar) 按 MIT 许可提供，运行时无需下载模型。内置选手参加日常天梯匹配，按相同的换边、录像校验和 Elo 规则计分。
+[codewar 1.0.0](bots/codewar) 与 spear、guard 同属开源组。策略代码按 MIT 许可提供，运行时无需下载模型。内置选手参加日常天梯匹配，按相同的换边、录像校验和 Elo 规则计分。
 
 ## 开放天梯
 

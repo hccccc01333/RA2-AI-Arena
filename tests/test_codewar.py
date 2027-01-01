@@ -10,6 +10,8 @@ class CodewarTests(unittest.TestCase):
         entry = ladder.roster({}, "test-model")["codewar"]
         self.assertEqual(entry["track"], "open")
         self.assertEqual(entry["license"], "MIT")
+        self.assertIn("/RA2-AI-Arena/tree/", entry["source"])
+        self.assertTrue(entry["source"].endswith("/bots/codewar"))
         cmd = roster.command(entry, "test", False)
         self.assertIn("bots.codewar", cmd)
         for name, starts in roster.MAPS.items():

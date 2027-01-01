@@ -5,7 +5,7 @@ import json
 
 from .ladder import public_pool
 from .league import standings
-from .roster import check
+from .roster import CODEWAR_SOURCE, check
 from .seasons import aggregate, completed, now
 from .submissions import api
 
@@ -46,6 +46,10 @@ def snapshot(rows, entries=None, remote=None):
         )
         for p in latest["overall"]
     ]
+    # Old score records retain the original release URL. Only adjust the public link.
+    for player in board:
+        if player["id"] == "codewar" and player["version"] == "1.0.0":
+            player["source"] = CODEWAR_SOURCE
     data = fields(latest, "season category seed week pr kind issue")
     if entries is not None:
         month = now().strftime("%Y%m")
