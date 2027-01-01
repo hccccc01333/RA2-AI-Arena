@@ -12,7 +12,7 @@ MAPS = {
     "BldFeud.MAP": [[36, 77], [77, 36]],
 }
 IMAGE = r"ghcr\.io/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}"
-BUILTIN = {"spear": "open", "guard": "open", "evolution": "closed"}
+BUILTIN = {"spear": "open", "guard": "open", "evolution": "closed", "codewar": "open"}
 
 
 def check(ok, msg):
@@ -69,6 +69,11 @@ def registry(*, include_remote=False):
         k: {"id": k, "author": "Arena", "version": "1.0.0", "track": v}
         for k, v in BUILTIN.items()
     }
+    r["codewar"].update(
+        author="hccccc01333",
+        license="MIT",
+        source="https://github.com/hccccc01333/codewar/tree/9f88433307f16d89fa672cf5b537bd787bd628ad",
+    )
     for p in sorted((ROOT / "participants").glob("*.json")):
         check(not p.is_symlink() and p.stat().st_size < 8192, "invalid manifest")
         d = validate(json.loads(p.read_text(encoding="utf8")))
@@ -122,7 +127,7 @@ def command(entry, name, allow):
             sys.executable,
             "-B",
             "-m",
-            "bots." + ("evolution" if k == "evolution" else "starter"),
+            "bots." + (k if k in ("evolution", "codewar") else "starter"),
             k,
         ]
     from .isolation import prefix

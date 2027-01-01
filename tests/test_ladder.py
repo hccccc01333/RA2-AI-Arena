@@ -177,6 +177,6 @@ class OpenLadder(unittest.TestCase):
             self.assertEqual(len(aggregate([row])[row["season"][:6]]["games"]), 2)
             snap = sync.snapshot([row], self.entries)
             self.assertEqual(snap["rounds"][0]["issue"], 25)
-            self.assertEqual(len(snap["pool"]), 5)
+            self.assertEqual({r["id"] for r in snap["pool"]}, set(self.entries))
             for token in [b"private", b"ghcr.io", b"user_id", b"sha256", b"attempt"]:
                 self.assertNotIn(token, sync.encode(snap))

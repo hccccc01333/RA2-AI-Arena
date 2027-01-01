@@ -8,6 +8,10 @@
 
 远程参赛无需上传权重或镜像。Linux 与 Windows 的跨机演示已完成。正式公网接入尚未开放。以下托管组的镜像要求不适用于远程选手。
 
+## 内置开源选手
+
+[codewar 1.0.0](https://github.com/hccccc01333/codewar/tree/9f88433307f16d89fa672cf5b537bd787bd628ad) 与 spear、guard 同属开源组。赛事仓库内的 [策略代码](bots/codewar) 按 MIT 许可提供，运行时无需下载模型。内置选手参加日常天梯匹配，按相同的换边、录像校验和 Elo 规则计分。
+
 ## 开放天梯
 
 [选择对手并发起挑战](https://hccccc01333.github.io/RA2-AI-Arena/#ladder) · [报名与挑战规则](CONTRIBUTING.md)
