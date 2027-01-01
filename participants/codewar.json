@@ -1,0 +1,9 @@
+{
+  "id": "codewar",
+  "author": "hccccc01333",
+  "version": "1.0.0",
+  "track": "open",
+  "source": "https://github.com/hccccc01333/codewar/tree/9f88433307f16d89fa672cf5b537bd787bd628ad",
+  "license": "MIT",
+  "image": "ghcr.io/hccccc01333/codewar@sha256:284adefdb80f9b31a75a1be916cd0c04b2730648f71f55262b11bb9ecb2b4931"
+}
